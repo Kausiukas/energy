@@ -1,0 +1,237 @@
+{
+    "present": [
+        {
+            "id": "0914286b-7bc2-4b68-a110-0c57b317730c",
+            "category": "Lighting",
+            "location": "Hall 3",
+            "name": "High Bay (Main)",
+            "qty": 30,
+            "watts": 400,
+            "hours": 2500,
+            "notes": ""
+        },
+        {
+            "id": "e30aac74-bebf-460d-854b-6d9ce8845521",
+            "category": "Lighting",
+            "location": "Hall 3",
+            "name": "High Bay (Medium)",
+            "qty": 12,
+            "watts": 250,
+            "hours": 2500,
+            "notes": ""
+        },
+        {
+            "id": "5a146d06-589e-4988-ab94-5e92fba2f87d",
+            "category": "Lighting",
+            "location": "Hall 3",
+            "name": "Linear (2x58W)",
+            "qty": 161,
+            "watts": 120,
+            "hours": 2500,
+            "notes": ""
+        },
+        {
+            "id": "95412cde-24a8-4e19-b5de-e25400a9b432",
+            "category": "Lighting",
+            "location": "Hall 3",
+            "name": "Recessed (2x32W)",
+            "qty": 120,
+            "watts": 64,
+            "hours": 2500,
+            "notes": ""
+        },
+        {
+            "id": "60051117-7159-4782-b031-172c10cfdc4e",
+            "category": "Lighting",
+            "location": "Hall 4",
+            "name": "Linear (T5 54W)",
+            "qty": 257,
+            "watts": 54,
+            "hours": 2500,
+            "notes": ""
+        },
+        {
+            "id": "7140a361-9749-4969-bed6-7415a0518f55",
+            "category": "Lighting",
+            "location": "Hall 4",
+            "name": "Spot (MH 70W)",
+            "qty": 251,
+            "watts": 70,
+            "hours": 2500,
+            "notes": ""
+        },
+        {
+            "id": "7bf75916-4090-4103-b6cd-72c0cd759d47",
+            "category": "HVAC",
+            "location": "Hall 3",
+            "name": "Lenox KL31 (120kW)",
+            "qty": 4,
+            "watts": 25700,
+            "hours": 2500,
+            "notes": ""
+        },
+        {
+            "id": "107e3afa-945c-4a26-b72c-62595d6097d4",
+            "category": "HVAC",
+            "location": "Hall 3",
+            "name": "Lenox KLM (72kW)",
+            "qty": 2,
+            "watts": 15400,
+            "hours": 2500,
+            "notes": ""
+        },
+        {
+            "id": "cd5d44e4-9c44-48e8-ab2a-b8a575b7c42c",
+            "category": "HVAC",
+            "location": "Cafe",
+            "name": "Technoclima (117kW)",
+            "qty": 1,
+            "watts": 25000,
+            "hours": 2500,
+            "notes": ""
+        },
+        {
+            "id": "f91d03d2-9200-4332-89c7-c554e25517fa",
+            "category": "HVAC",
+            "location": "Conf 5.3",
+            "name": "Technoclima (65kW)",
+            "qty": 1,
+            "watts": 13900,
+            "hours": 2500,
+            "notes": ""
+        },
+        {
+            "id": "379f9982-c53e-4891-8ab3-fdec6bb9c58e",
+            "category": "HVAC",
+            "location": "Hall 4",
+            "name": "Technoclima (65kW)",
+            "qty": 3,
+            "watts": 13900,
+            "hours": 2500,
+            "notes": ""
+        }
+    ],
+    "potential": [
+        {
+            "id": "e6e2ba17-2f78-4584-8596-adf0c5bdcf9d",
+            "category": "Lighting",
+            "location": "Hall 3",
+            "name": "New High Bay (Main)",
+            "qty": 30,
+            "watts": 150,
+            "hours": 2500,
+            "price": 177.0,
+            "notes": "Actual - XPREKES (Ledvance High Bay Performance 166W)"
+        },
+        {
+            "id": "f7a860f9-4988-427d-9656-6cae95a213a4",
+            "category": "Lighting",
+            "location": "Hall 3",
+            "name": "New High Bay (Medium)",
+            "qty": 12,
+            "watts": 133,
+            "hours": 2500,
+            "price": 160.0,
+            "notes": "Estimate (Based on 166W price)"
+        },
+        {
+            "id": "5ee843da-de4a-4593-bd50-1ecaaf06c41e",
+            "category": "Lighting",
+            "location": "Hall 3",
+            "name": "New Linear (2x58W)",
+            "qty": 161,
+            "watts": 50,
+            "hours": 2500,
+            "price": 40.51,
+            "notes": "Actual - Varle.lt (Philips CoreLine Waterproof 50W)"
+        },
+        {
+            "id": "2676dfca-f935-4630-aabb-44af40945a5f",
+            "category": "Lighting",
+            "location": "Hall 3",
+            "name": "New Recessed (2x32W)",
+            "qty": 120,
+            "watts": 33,
+            "hours": 2500,
+            "price": 281.26,
+            "notes": "Actual - Kaina24 / Ledinis (Ledvance Linear IndiviLED 33W)"
+        },
+        {
+            "id": "619ffdbe-67ff-4c5e-acd5-b133fe9604d8",
+            "category": "Lighting",
+            "location": "Hall 4",
+            "name": "New Linear (T5 54W)",
+            "qty": 257,
+            "watts": 25,
+            "hours": 2500,
+            "price": 40.51,
+            "notes": "Actual - Varle.lt (Philips CoreLine Waterproof 25W)"
+        },
+        {
+            "id": "0ca33350-9d23-4e74-b8c7-7d70c1c4fd49",
+            "category": "Lighting",
+            "location": "Hall 4",
+            "name": "New Spot (MH 70W)",
+            "qty": 251,
+            "watts": 20,
+            "hours": 2500,
+            "price": 50.0,
+            "notes": "Estimate - Market Standard (LED Track Spot 20W)"
+        },
+        {
+            "id": "520eceb0-2b56-4fee-840e-84d6f16b2114",
+            "category": "HVAC",
+            "location": "Hall 3",
+            "name": "New Lenox KL31 (120kW)",
+            "qty": 4,
+            "watts": 16000,
+            "hours": 2500,
+            "price": 35000.0,
+            "notes": "Estimate - Industry Std (Carrier/Trane)"
+        },
+        {
+            "id": "05c5f1f5-30b5-4cc8-b47f-9e158ef65bb6",
+            "category": "HVAC",
+            "location": "Hall 3",
+            "name": "New Lenox KLM (72kW)",
+            "qty": 2,
+            "watts": 9600,
+            "hours": 2500,
+            "price": 20000.0,
+            "notes": "Estimate - Industry Std (Daikin/Lennox)"
+        },
+        {
+            "id": "50942145-8086-4224-9f27-c966565e9326",
+            "category": "HVAC",
+            "location": "Cafe",
+            "name": "New Technoclima (117kW)",
+            "qty": 1,
+            "watts": 15600,
+            "hours": 2500,
+            "price": 32000.0,
+            "notes": "Estimate - Industry Std (Carrier/Trane)"
+        },
+        {
+            "id": "7cfd75b8-29d1-4415-9d2b-0311dd997563",
+            "category": "HVAC",
+            "location": "Conf 5.3",
+            "name": "New Technoclima (65kW)",
+            "qty": 1,
+            "watts": 8700,
+            "hours": 2500,
+            "price": 18000.0,
+            "notes": "Estimate - Industry Std (Daikin/Lennox)"
+        },
+        {
+            "id": "b4acbe35-cd8b-431f-bc4c-e6be721796a0",
+            "category": "HVAC",
+            "location": "Hall 4",
+            "name": "New Technoclima (65kW)",
+            "qty": 3,
+            "watts": 8700,
+            "hours": 2500,
+            "price": 18000.0,
+            "notes": "Estimate - Industry Std (Daikin/Lennox)"
+        }
+    ]
+}
