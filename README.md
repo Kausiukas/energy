@@ -1,303 +1,257 @@
-# Litexpo Energy Dashboard
+# Litexpo Energy Dashboard v2.5
 
-> Advanced Energy Management & CO2 Savings Analysis Platform
+A comprehensive energy management and optimization platform for tracking consumption, planning equipment upgrades, and visualizing savings.
 
-A modern, YEE Guide-compliant energy dashboard for analyzing equipment upgrades, projecting savings, and managing energy consumption data with real-time reactive calculations.
+🔗 **Live Demo**: [https://energy.ekopolimeras.com/](https://energy.ekopolimeras.com/)  
+📧 **Login**: Username: `Litexpo` | Password: `YEE2025`
 
-![Dashboard Preview](docs/screenshots/dashboard_overview.png)
+---
 
-## 🎯 Features
+## 🚀 Features
 
-### 📊 Equipment Upgrade Planning
-- **Current vs. Potential Equipment Comparison**: Side-by-side analysis of existing and upgraded equipment
-- **ROI Calculations**: Automatic payback period and return on investment per item
-- **YEE Guide Compliance**: Formulas based on EN YEE Guide for Energy and CO2 Savings
-- **Real-time Metrics**: Cost savings, CO2 reduction, primary energy savings
+### Core Functionality
+- **📊 Historical Data Tracking**: View actual energy consumption from previous years
+- **📈 Future Projections**: AI-powered consumption forecasting based on historical trends
+- **🛠️ Equipment Manager**: Side-by-side comparison of current vs. upgraded equipment
+- **💰 Savings Calculator**: Real-time ROI, CO2 reduction, and energy savings calculations
+- **📋 Upgrade Planning**: Comprehensive equipment upgrade recommendations
+- **⚙️ Dynamic Settings**: Configurable energy prices, CO2 factors, and calculation parameters
 
-### 💰 Potential Savings Projections
-- **5-Year Forecasting**: Project equipment upgrade savings over time
-- **Cumulative Tracking**: Monitor total savings accumulation
-- **Primary Energy Factor**: Lithuania-specific factor (2.3×) for electricity
-- **CO2 Emission Calculations**: Using 0.141 tCO2/MWh Lithuania grid factor
+### Advanced Features (v2.5)
+- **Export/Import**: CSV and JSON export for bulk equipment editing in Excel
+- **Interactive Tutorial**: Guided onboarding for new users
+- **Help Center**: FAQs and support resources
+- **Responsive Design**: Optimized for desktop and tablet devices
+- **Real-time Updates**: Instant recalculation on data changes
 
-### 📈 Historical Data Analysis
-- **Actual Consumption Tracking**: Monthly/yearly energy usage visualization
-- **Potential Use Comparison**: See what consumption would be with modern equipment
-- **Interactive Charts**: Built with Recharts for rich data visualization
+---
 
-### ⚙️ Equipment Management
-- **Modern Card-Based Interface**: Intuitive collapsible equipment cards
-- **Duplicate Function**: Clone equipment entries quickly
-- **Category Management**: Lighting, HVAC, and custom categories
-- **Bulk Operations**: Add, edit, delete equipment efficiently
-- **Live Statistics**: Current consumption, upgraded consumption, savings percentage
+## 🏗️ Architecture
 
-### 🔧 Settings & Formulas
-- **Complete Formula Map**: View all YEE Guide calculations in one place
-- **Reactive Configuration**: Changes propagate instantly across all views
-- **Energy Carrier Mix**: Configure grid composition percentages
-- **Country-Specific Parameters**: Customizable for different regions
+### Frontend
+- **Framework**: React 18 with Vite
+- **Styling**: TailwindCSS
+- **Charts**: Recharts
+- **State Management**: React Context API
 
-## 🚀 Quick Start
+### Backend
+- **Runtime**: Node.js 20
+- **Framework**: Express.js
+- **Data Storage**: JSON file-based (equipment.json, config.json, projections.json)
+
+### Deployment
+- **Containerization**: Docker + Docker Compose
+- **Reverse Proxy**: Nginx
+- **SSL**: SSL enabled (production)
+- **Monitoring**: Uptime Agent (systemd service)
+
+---
+
+## 📦 Installation
 
 ### Prerequisites
-- Node.js 18+ and npm
+- Docker & Docker Compose
+- Node.js 20+ (for local development)
 - Git
 
-### Installation
+### Local Development
 
 ```bash
 # Clone the repository
 git clone https://github.com/Kausiukas/energy.git
 cd energy
-git checkout restructured
 
-# Install backend dependencies
-npm install
+# Install dependencies
+cd frontend && npm install
+cd ../backend && npm install
 
-# Install frontend dependencies
-cd frontend
-npm install
-cd ..
+# Run frontend (dev)
+cd frontend && npm run dev
+
+# Run backend (dev)
+cd backend && node server.js
 ```
 
-### Running the Application
-
-**Development Mode:**
+### Production Deployment
 
 ```bash
-# Terminal 1 - Backend Server
-node backend/server.js
+# Using Docker Compose
+docker-compose -f docker-compose.v2.yml up -d
 
-# Terminal 2 - Frontend Development Server
-cd frontend
-npm run dev
+# Or use the deployment script
+python deploy_docker.py
 ```
-
-The application will be available at:
-- **Frontend**: http://localhost:5174
-- **Backend API**: http://localhost:8001
-
-**Default Login:**
-- Username: `Litexpo`
-- Password: `YoungEnergyEurope2025`
-
-## 📁 Project Structure
-
-```
-energy/
-├── backend/
-│   ├── server.js              # Express API server
-│   ├── data/
-│   │   ├── equipment.json     # Equipment database
-│   │   ├── actual_data.json   # Historical consumption data
-│   │   ├── projections.json   # Future consumption projections
-│   │   └── config.json        # Application configuration
-│   └── routes/                # API route handlers
-│
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Auth/          # Login components
-│   │   │   └── Dashboard/     # All dashboard views
-│   │   ├── context/
-│   │   │   └── ConfigContext.jsx  # Reactive config provider
-│   │   ├── RulesEngine.js     # Calculation engine
-│   │   └── App.jsx            # Main application
-│   ├── package.json
-│   └── vite.config.js
-│
-├── docs/
-│   ├── PROJECT_MAP.md         # Detailed project documentation
-│   ├── YEE_CALCULATIONS.md    # Formula reference
-│   └── API_REFERENCE.md       # Backend API documentation
-│
-└── README.md                  # This file
-```
-
-## 🧮 YEE Guide Calculations (Lithuania)
-
-All energy and CO2 savings calculations follow the **EN YEE Guide for the Determination of Energy and CO2 Savings** (April 2025 version).
-
-### Key Formulas
-
-**Energy Savings (no energy carrier change):**
-```
-Energy savings/a = Old consumption - New consumption
-```
-
-**CO2 Savings:**
-```
-CO2 savings/a = Energy savings/a × Emission factor × Country coefficient
-```
-
-**Primary Energy:**
-```
-Primary Energy = Final Energy × Primary Energy Factor (PEF)
-```
-
-### Lithuania-Specific Values
-
-- **CO2 Emission Factor**: 0.141 tCO2/MWh (electricity grid)
-- **Primary Energy Factor**: 2.3 for electricity
-- **Country Coefficient**: 1.0
-
-## 🌐 API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/login` | User authentication |
-| GET | `/api/equipment` | Get all equipment data |
-| POST | `/api/save_equipment` | Save equipment changes |
-| GET | `/api/actual_data` | Get historical consumption |
-| GET | `/api/projections` | Get consumption projections |
-| GET | `/api/config` | Get configuration settings |
-| POST | `/api/save_config` | Update configuration |
-
-See [API_REFERENCE.md](docs/API_REFERENCE.md) for detailed documentation.
-
-## 🎨 Technology Stack
-
-### Frontend
-- **React 18** - UI framework
-- **Vite** - Build tool and dev server
-- **Tailwind CSS** - Utility-first styling
-- **Recharts** - Data visualization
-- **Context API** - State management
-
-### Backend
-- **Node.js** - Runtime environment
-- **Express** - Web framework
-- **CORS** - Cross-origin support
-- **JSON** - File-based database
-
-## 🔄 Reactive Calculation System
-
-The dashboard features a **real-time reactive calculation system**:
-
-1. **ConfigContext Provider**: Centralized configuration state
-2. **Automatic Propagation**: Changes in settings instantly update all calculations
-3. **No Page Reload**: All updates happen in real-time via React hooks
-4. **Consistent Results**: Same formulas used across all views
-
-### Example Flow:
-```
-User changes energy price in Settings (€0.15 → €0.20)
-    ↓
-ConfigContext updates state
-    ↓
-All components using useConfig() re-calculate
-    ↓
-Equipment Plan, Savings, Projections all update instantly
-```
-
-## 📊 Data Models
-
-### Equipment Item
-```json
-{
-  "id": "uuid",
-  "category": "Lighting|HVAC|Other",
-  "location": "string",
-  "name": "string",
-  "qty": 100,
-  "watts": 40,
-  "hours": 2500,
-  "notes": "string",
-  "price": 15.50
-}
-```
-
-### Configuration
-```json
-{
-  "energy_price": 0.13,
-  "co2_factor": 0.141,
-  "primary_energy_factor": 2.3,
-  "country_coefficient": 1.0,
-  "energy_carrier_mix": {
-    "coal": 0.05,
-    "gas": 0.10,
-    "oil": 0.02,
-    "nuclear": 0.65,
-    "renewables": 0.18
-  }
-}
-```
-
-## 🛠️ Development
-
-### Building for Production
-
-```bash
-# Build frontend
-cd frontend
-npm run build
-
-# The built files will be in frontend/dist/
-```
-
-### Environment Variables
-
-Create a `.env` file in the frontend directory:
-
-```env
-VITE_API_BASE_URL=http://localhost:8001
-```
-
-## 🚢 Deployment
-
-The application can be deployed to any Node.js hosting platform:
-
-1. **Build the frontend**: `cd frontend && npm run build`
-2. **Serve static files** from `frontend/dist/` 
-3. **Run backend**: `node backend/server.js`
-4. **Configure environment** variables for production API URL
-
-See [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) for platform-specific instructions.
-
-## 📝 Version History
-
-### v2.0.0 - Current (January 2025)
-- ✅ YEE Guide-compliant calculations for Lithuania
-- ✅ Reactive configuration system
-- ✅ Modern Equipment Management interface
-- ✅ Settings & Formulas comprehensive view
-- ✅ Fixed projection table calculations
-- ✅ Enhanced UI/UX with card-based design
-- ✅ 5-year equipment upgrade projections
-
-### v1.0.0 - Legacy
-- Basic equipment tracking
-- Historical data visualization
-- Simple calculations
-
-## 🤝 Contributing
-
-Contributions are welcome! Please follow these guidelines:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is proprietary software developed for Litexpo Energy Management.
-
-## 🆘 Support
-
-For issues, questions, or feature requests:
-- Create an issue in the GitHub repository
-- Contact: [Your Contact Information]
-
-## 🙏 Acknowledgments
-
-- **YEE (Young Energy Europe)** for the energy calculation standards
-- **Litexpo** for project sponsorship
-- Built with modern web technologies and best practices
 
 ---
 
-**Made with ⚡ for sustainable energy management**
+## 📂 Project Structure
+
+```
+├── frontend/              # React frontend application
+│   ├── src/
+│   │   ├── components/    # React components
+│   │   │   ├── Dashboard/ # Dashboard views
+│   │   │   ├── Auth/      # Authentication
+│   │   │   └── TutorialOverlay.jsx
+│   │   ├── context/       # React Context providers
+│   │   └── App.jsx
+│   └── package.json
+├── backend/               # Node.js backend API
+│   ├── server.js          # Main server file
+│   ├── equipment.json     # Equipment data
+│   ├── config.json        # Configuration
+│   └── projections.json   # Future projection data
+├── deployment_package/    # Deployment scripts and configs
+├── docs/                  # Documentation
+└── docker-compose.v2.yml  # Production compose file
+```
+
+For detailed project map, see [FILEMAP.md](./FILEMAP.md).
+
+---
+
+## 🔧 Configuration
+
+### Environment Variables
+
+**Frontend** (`.env.production`):
+```
+VITE_API_BASE_URL=https://energy.ekopolimeras.com
+```
+
+**Backend**:
+- Data directory: `__dirname` (backend root)
+- Ports: Frontend (80), Backend (8001)
+
+### Energy Calculation Parameters
+Configurable via Settings UI:
+- **Energy Price**: €/kWh (default: 0.15)
+- **Primary Energy Factor**: Multiplier for primary energy (default: 2.5)
+- **CO2 Emission Factor**: kg/kWh (default: 0.141)
+
+---
+
+## 📊 Data Flow
+
+1. **Equipment Data**: Stored in `backend/equipment.json`
+   - Current equipment (present array)
+   - Potential upgrades (potential array)
+   - Explicit ID-based pairing via `target_id`
+
+2. **Savings Calculation**:
+   - Baseline: Current equipment consumption
+   - Comparison: Potential equipment consumption
+   - Efficiency Gain % = (Current - Potential) / Current × 100
+   - Applied to projected building consumption for future years
+
+3. **Projections**: Monthly data in `backend/projections.json`
+   - Business as usual scenario
+   - With upgrades scenario
+   - 5-year forecast (2026-2030)
+
+---
+
+## 🎓 User Guide
+
+### Getting Started
+1. **Login**: Use provided credentials
+2. **Tutorial**: First-time users see guided tour
+3. **Explore Data**: Navigate tabs (Historical, Projections, Equipment, etc.)
+
+### Managing Equipment
+1. Go to **Equipment Manager** tab
+2. Click **Add Item** to add new equipment or **Add Category** for new types
+3. Edit inline by clicking on any item
+4. Export to CSV for bulk editing, import back after changes
+5. Save changes
+
+### Understanding Savings
+- **Final Energy Savings**: Direct electricity reduction (kWh)
+- **Primary Energy Savings**: Total energy saved (includes generation/transmission)
+- **Cost Savings**: Annual monetary savings (€)
+- **Savings %**: Percentage of building's total consumption saved
+- **Payback Period**: Years to recoup investment
+
+---
+
+## 🚧 Known Issues & Limitations
+
+- CSV import requires specific format (see exported CSV for template)
+- Tutorial currently uses centered modal (spotlight effect placeholder)
+- Best viewed on desktop/tablet (mobile responsive improvements pending)
+
+---
+
+## 🛠️ Development
+
+### Available Scripts
+
+**Frontend**:
+```bash
+npm run dev      # Start development server
+npm run build    # Build for production
+npm run preview  # Preview production build
+```
+
+**Backend**:
+```bash
+node server.js   # Start backend server
+```
+
+### API Endpoints
+
+- `POST /api/login` - Authentication
+- `GET /api/equipment` - Fetch equipment data (+ efficiency_gain)
+- `POST /api/save_equipment` - Save equipment changes
+- `GET /api/config` - Fetch configuration
+- `POST /api/save_config` - Save configuration
+- `GET /api/projections` - Fetch future projections
+- `GET /api/actual_data` - Historical consumption data
+- `GET /api/detailed_data` - Detailed historical data
+- `GET /health` - Health check
+
+---
+
+## 📝 Version History
+
+### v2.5 (Current)
+- ✅ Equipment Export/Import (CSV/JSON)
+- ✅ Interactive Tutorial System
+- ✅ Help & Support Page
+- ✅ Dynamic Savings Calculation (scaled to projected consumption)
+- ✅ Add Item/Category functionality
+
+### v2.0
+- ✅ Equipment Manager redesign (side-by-side comparison)
+- ✅ ID-based equipment pairing
+- ✅ Inline editing with toggle (Current/Potential)
+- ✅ Product URL field
+- ✅ Uptime monitoring agent
+
+### v1.0
+- Initial release with basic dashboard functionality
+
+---
+
+## 🤝 Contributing
+
+This is a private project for Litexpo Energy. For support or feature requests, contact the development team.
+
+---
+
+## 📄 License
+
+Proprietary - All rights reserved © 2025 Litexpo Energy
+
+---
+
+## 🔗 Links
+
+- **Documentation**: [./docs/](./docs/)
+- **Deployment Guide**: [./docs/deployment_guide.md](./docs/deployment_guide.md)
+- **API Reference**: [./docs/API_REFERENCE.md](./docs/API_REFERENCE.md)
+- **Project Map**: [./FILEMAP.md](./FILEMAP.md)
+
+---
+
+**Built with ❤️ for sustainable energy management**

@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const actualDataPath = path.join(__dirname, '..', 'actual_data.json');
+const actualDataPath = path.join(__dirname, 'actual_data.json');
 const actualData = JSON.parse(fs.readFileSync(actualDataPath, 'utf-8'));
 
 function calculateTrend(yearlyTotals) {
@@ -64,7 +64,7 @@ function generateProjections(actualData, targetYear = 2030) {
 }
 
 const projections = generateProjections(actualData, 2030);
-const outputPath = path.join(__dirname, '..', 'projections.json');
+const outputPath = path.join(__dirname, 'projections.json');
 fs.writeFileSync(outputPath, JSON.stringify(projections, null, 2), 'utf-8');
 
 console.log(`✅ Projections generated: ${outputPath}`);

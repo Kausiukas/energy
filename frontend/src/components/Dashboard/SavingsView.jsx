@@ -6,7 +6,7 @@ const SavingsView = () => {
     const [projections, setProjections] = useState({});
     const { config, calculateEnergyCost, calculateCO2Emissions, calculatePrimaryEnergy } = useConfig();
 
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001';
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8001';
 
     useEffect(() => {
         loadData();
@@ -53,25 +53,61 @@ const SavingsView = () => {
     // Generate 5-year projection of equipment upgrade savings (2026-2030)
     const currentYear = new Date().getFullYear();
     const startYear = currentYear + 1;
+
+    const getProjectedAnnualConsumption = (year) => {
+        if (!projections) return 0;
+        let total = 0;
+        for (let month = 1; month <= 12; month++) {
+            const monthStr = month.toString().padStart(2, '0');
+            const key = `${year}-${monthStr}`;
+            total += (projections[key] || 0);
+        }
+        return total;
+    };
+
+    // Get baseline projection (first year) to calculate scaling factor
+    const baseProjection = getProjectedAnnualConsumption(startYear);
+
     const savingsProjections = Array.from({ length: 5 }, (_, index) => {
         const year = startYear + index;
         const yearsElapsed = index + 1;
+        const projectedConsumption = getProjectedAnnualConsumption(year);
+
+        // Scale the Annual Savings based on the trend of the Total Building Projection
+        // If building consumption drops, we assume equipment usage drops proportionally.
+        // Savings(Year) = AuditSavings * (Proj(Year) / Proj(BaseYear))
+        const scalingFactor = baseProjection > 0 ? (projectedConsumption / baseProjection) : 1;
+
+        const projectedSavingsKwh = annualSavingsKwh * scalingFactor;
+        const projectedSavingsEur = calculateEnergyCost(projectedSavingsKwh);
+        const projectedPrimarySavings = calculatePrimaryEnergy(projectedSavingsKwh);
+        const projectedCO2Savings = calculateCO2Emissions(projectedSavingsKwh) / 1000;
+
+        // This results in a constant % of the total building consumption being saved
+        const savingsPercent = projectedConsumption > 0
+            ? (projectedSavingsKwh / projectedConsumption * 100)
+            : 0;
 
         return {
             year,
-            projectedConsumption: 0, // Not used for equipment projections
-            potentialConsumption: 0, // Not used for equipment projections
-            savingsKwh: Math.round(annualSavingsKwh),
-            savingsPrimaryKwh: Math.round(annualPrimarySavings),
-            savingsEur: Math.round(annualSavingsEur),
-            cumulativeSavings: Math.round(annualSavingsEur * yearsElapsed),
-            co2Savings: annualCO2Savings.toFixed(2)
+            projectedConsumption,
+            savingsKwh: Math.round(projectedSavingsKwh),
+            savingsPercent: savingsPercent.toFixed(1),
+            savingsPrimaryKwh: Math.round(projectedPrimarySavings),
+            savingsEur: Math.round(projectedSavingsEur),
+            cumulativeSavings: Math.round(projectedSavingsEur * yearsElapsed), // Note: This is a simplified cumulative calc
+            co2Savings: projectedCO2Savings.toFixed(2)
         };
     });
 
-    const totalCumulative = savingsProjections.length > 0
-        ? savingsProjections[savingsProjections.length - 1].cumulativeSavings
-        : 0;
+    // Recalculate true cumulative savings
+    let runningCumulative = 0;
+    savingsProjections.forEach(p => {
+        runningCumulative += p.savingsEur;
+        p.cumulativeSavings = runningCumulative;
+    });
+
+    const totalCumulative = runningCumulative;
 
     return (
         <div>
@@ -115,6 +151,7 @@ const SavingsView = () => {
                             <tr>
                                 <th className="px-4 py-3">Year</th>
                                 <th className="px-4 py-3 text-right">Final Energy Savings</th>
+                                <th className="px-4 py-3 text-right">Savings %</th>
                                 <th className="px-4 py-3 text-right">Primary Energy Savings</th>
                                 <th className="px-4 py-3 text-right">Annual Cost Savings</th>
                                 <th className="px-4 py-3 text-right">Cumulative Savings</th>
@@ -126,6 +163,7 @@ const SavingsView = () => {
                                 <tr key={idx} className="hover:bg-gray-50 transition-colors">
                                     <td className="px-4 py-3 font-medium text-gray-900">{row.year}</td>
                                     <td className="px-4 py-3 text-right text-blue-600 font-semibold">{row.savingsKwh.toLocaleString()} kWh</td>
+                                    <td className="px-4 py-3 text-right text-purple-600 font-bold">{row.savingsPercent}%</td>
                                     <td className="px-4 py-3 text-right text-indigo-600 font-semibold">{row.savingsPrimaryKwh.toLocaleString()} kWh</td>
                                     <td className="px-4 py-3 text-right text-green-600 font-bold">€{row.savingsEur.toLocaleString()}</td>
                                     <td className="px-4 py-3 text-right text-blue-600 font-bold">€{row.cumulativeSavings.toLocaleString()}</td>

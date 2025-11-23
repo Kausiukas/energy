@@ -10,7 +10,7 @@ const PORT = 8001;
 app.use(cors());
 app.use(bodyParser.json());
 
-const DATA_DIR = path.join(__dirname, '..');
+const DATA_DIR = __dirname;
 const EQUIPMENT_FILE = path.join(DATA_DIR, 'equipment.json');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 const PROJECTIONS_FILE = path.join(DATA_DIR, 'projections.json');
@@ -40,7 +40,7 @@ const writeJSON = (filepath, data) => {
 
 app.post('/api/login', (req, res) => {
     const { username, password } = req.body;
-    if (username === 'Litexpo' && password === 'YoungEnergyEurope2025') {
+    if (username === 'Litexpo' && password === 'YEE2025') {
         res.json({ status: 'success', token: 'valid-session-token-node' });
     } else {
         res.status(401).json({ status: 'error', message: 'Invalid credentials' });
@@ -52,19 +52,44 @@ app.get('/api/equipment', (req, res) => {
 
     if (!equipmentData && fs.existsSync(ORIGINAL_DATA_FILE)) {
         const oldData = readJSON(ORIGINAL_DATA_FILE, []);
-        const pricingMap = { 'New High Bay': 180, 'New Tube': 35, 'New Spotlight': 50, 'High Bay': 180, 'Tube': 35, 'Spotlight': 50 };
+        const pricingMap = {
+            'High Bay (Main)': 180,
+            'High Bay (Medium)': 150,
+            'Linear (2x58W)': 75,
+            'Recessed (2x32W)': 45,
+            'Linear (T5 54W)': 40,
+            'Spot (MH 70W)': 50,
+            'Lenox KL31 (120kW)': 12000,
+            'Lenox KLM (72kW)': 9500,
+            'Technoclima (117kW)': 14500,
+            'Technoclima (65kW)': 8500
+        };
         const newEquipment = { present: [], potential: [] };
 
-        oldData.forEach(item => {
+        oldData.forEach((item, index) => {
+            const baseId = item.id || `eq_${index}`;
             newEquipment.present.push({
-                id: item.id || '', category: item.category || 'Lighting', location: item.location || '',
-                name: item.name || '', qty: item.qty || 0, watts: item.current_watts || 0,
-                hours: item.hours || 2500, notes: item.notes || ''
+                id: baseId,
+                category: item.category || 'Lighting',
+                location: item.location || '',
+                name: item.name || '',
+                qty: item.qty || 0,
+                watts: item.current_watts || 0,
+                hours: item.hours || 2500,
+                notes: item.notes || ''
             });
             newEquipment.potential.push({
-                id: (item.id || '') + '_pot', category: item.category || 'Lighting', location: item.location || '',
-                name: item.name || '', qty: item.qty || 0, watts: item.new_watts || 0,
-                hours: item.hours || 2500, price: pricingMap[item.name] || 0, notes: item.notes || ''
+                id: `${baseId}_pot`,
+                target_id: baseId,
+                category: item.category || 'Lighting',
+                location: item.location || '',
+                name: item.name || '',
+                qty: item.qty || 0,
+                watts: item.new_watts || 0,
+                hours: item.hours || 2500,
+                price: pricingMap[item.name] || 0,
+                url: '',
+                notes: item.notes || ''
             });
         });
 
@@ -117,6 +142,24 @@ app.use(express.static(DATA_DIR));
 
 app.get('/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+app.get('/api/actual_data', (req, res) => {
+    const filePath = path.join(DATA_DIR, 'actual_data.json');
+    if (fs.existsSync(filePath)) {
+        res.json(readJSON(filePath, {}));
+    } else {
+        res.status(404).json({ error: 'Actual data not found' });
+    }
+});
+
+app.get('/api/detailed_data', (req, res) => {
+    const filePath = path.join(DATA_DIR, 'detailed_data.json');
+    if (fs.existsSync(filePath)) {
+        res.json(readJSON(filePath, {}));
+    } else {
+        res.status(404).json({ error: 'Detailed data not found' });
+    }
 });
 
 app.listen(PORT, () => {

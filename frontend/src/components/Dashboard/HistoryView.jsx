@@ -24,7 +24,7 @@ const HistoryView = () => {
     const [efficiencyGain, setEfficiencyGain] = useState(0);
     const [chartData, setChartData] = useState(null);
 
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001';
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8001';
 
     useEffect(() => {
         loadData();
@@ -39,8 +39,8 @@ const HistoryView = () => {
     const loadData = async () => {
         try {
             const [actualRes, detailedRes, projectionsRes, equipmentRes] = await Promise.all([
-                fetch(`${API_BASE_URL}/actual_data.json`),
-                fetch(`${API_BASE_URL}/detailed_data.json`),
+                fetch(`${API_BASE_URL}/api/actual_data`),
+                fetch(`${API_BASE_URL}/api/detailed_data`),
                 fetch(`${API_BASE_URL}/api/projections`),
                 fetch(`${API_BASE_URL}/api/equipment`)
             ]);
@@ -81,7 +81,7 @@ const HistoryView = () => {
             const dataValues = allMonths.map(d => d.value);
 
             datasets.push({
-                label: 'Actual Consumption',
+                label: 'Actual Consumption (kWh)',
                 data: dataValues,
                 borderColor: 'rgb(59, 130, 246)',
                 backgroundColor: 'rgba(59, 130, 246, 0.1)',
@@ -105,7 +105,7 @@ const HistoryView = () => {
                 });
 
                 datasets.push({
-                    label: 'Projections',
+                    label: 'Projections (kWh)',
                     data: projData,
                     borderColor: 'rgb(34, 197, 94)',
                     borderDash: [5, 5],
@@ -115,7 +115,7 @@ const HistoryView = () => {
 
             if (showPotentialUse && efficiencyGain > 0) {
                 const potentialValues = [];
-                const projDataset = datasets.find(d => d.label === 'Projections');
+                const projDataset = datasets.find(d => d.label === 'Projections (kWh)');
 
                 for (let i = 0; i < labels.length; i++) {
                     const actualVal = dataValues[i];
@@ -125,7 +125,7 @@ const HistoryView = () => {
                 }
 
                 datasets.push({
-                    label: 'Potential Use (Modern Equipment)',
+                    label: 'Potential Use - Modern Equipment (kWh)',
                     data: potentialValues,
                     borderColor: 'rgb(168, 85, 247)',
                     borderDash: [10, 5],
@@ -139,7 +139,7 @@ const HistoryView = () => {
             const values = sortedDates.map(d => detailedData.daily[d]);
 
             datasets.push({
-                label: 'Daily Actuals',
+                label: 'Daily Actuals (kWh)',
                 data: values,
                 borderColor: 'rgb(168, 85, 247)',
                 borderWidth: 1,
@@ -162,7 +162,7 @@ const HistoryView = () => {
 
                 if (projValues.some(v => v !== null)) {
                     datasets.push({
-                        label: 'Projections',
+                        label: 'Projections (kWh)',
                         data: projValues,
                         borderColor: 'rgb(34, 197, 94)',
                         borderDash: [5, 5],
@@ -177,7 +177,7 @@ const HistoryView = () => {
             const values = recentTimestamps.map(t => detailedData.hourly[t]);
 
             datasets.push({
-                label: 'Hourly Actuals',
+                label: 'Hourly Actuals (kWh)',
                 data: values,
                 borderColor: 'rgb(249, 115, 22)',
                 borderWidth: 1,
@@ -193,7 +193,32 @@ const HistoryView = () => {
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
-        scales: { y: { beginAtZero: true } }
+        plugins: {
+            tooltip: {
+                callbacks: {
+                    label: function (context) {
+                        let label = context.dataset.label || '';
+                        if (label) {
+                            label += ': ';
+                        }
+                        if (context.parsed.y !== null) {
+                            label += context.parsed.y.toLocaleString(undefined, { maximumFractionDigits: 0 }) + ' kWh';
+                        }
+                        return label;
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function (value) {
+                        return value.toLocaleString() + ' kWh';
+                    }
+                }
+            }
+        }
     };
 
     return (

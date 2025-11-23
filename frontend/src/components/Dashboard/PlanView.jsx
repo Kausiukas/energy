@@ -67,6 +67,23 @@ const PlanView = () => {
         });
     };
 
+    const getPairedEquipment = () => {
+        const pairs = [];
+        equipmentData.potential.forEach(potItem => {
+            let currentItem = null;
+            if (potItem.target_id) {
+                currentItem = equipmentData.present.find(p => p.id === potItem.target_id);
+            } else {
+                currentItem = equipmentData.present.find(p => {
+                    const cleanPotName = potItem.name.startsWith("New ") ? potItem.name.substring(4) : potItem.name;
+                    return p.name === cleanPotName && p.location === potItem.location;
+                });
+            }
+            pairs.push({ current: currentItem || null, potential: potItem });
+        });
+        return pairs;
+    };
+
     return (
         <div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
@@ -131,18 +148,24 @@ const PlanView = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {equipmentData.potential.map((potItem, idx) => {
-                                const match = equipmentData.present.find(p => {
-                                    const cleanName = potItem.name.startsWith("New ") ? potItem.name.substring(4) : potItem.name;
-                                    return p.name === cleanName && p.location === potItem.location;
-                                });
+                            {getPairedEquipment().map((pair, idx) => {
+                                const { current: match, potential: potItem } = pair;
 
-                                const newKwh = RulesEngine.calculateConsumption(potItem.qty, potItem.watts, potItem.hours);
-                                const currentKwh = match ? RulesEngine.calculateConsumption(match.qty, match.watts, match.hours) : 0;
+                                const newKwh = RulesEngine.calculateConsumption(
+                                    parseFloat(potItem.qty),
+                                    parseFloat(potItem.watts),
+                                    parseFloat(potItem.hours)
+                                );
+                                const currentKwh = match ? RulesEngine.calculateConsumption(
+                                    parseFloat(match.qty),
+                                    parseFloat(match.watts),
+                                    parseFloat(match.hours)
+                                ) : 0;
+
                                 const itemSavingsKwh = match ? (currentKwh - newKwh) : 0;
                                 const itemSavingsEur = calculateEnergyCost(itemSavingsKwh);
                                 const efficiencyGain = match && currentKwh > 0 ? ((currentKwh - newKwh) / currentKwh) * 100 : 0;
-                                const totalPrice = potItem.qty * (potItem.price || 0);
+                                const totalPrice = parseFloat(potItem.qty) * (parseFloat(potItem.price) || 0);
                                 const roi = totalPrice > 0 && itemSavingsEur > 0 ? (itemSavingsEur / totalPrice) * 100 : 0;
 
                                 let savingsClass = 'text-gray-500';
