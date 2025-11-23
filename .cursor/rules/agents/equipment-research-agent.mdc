@@ -1,0 +1,396 @@
+---
+description: Equipment Research Agent - Automates equipment specification research, documentation, pricing, and database updates for Litexpo Energy Dashboard
+alwaysApply: true
+---
+
+# Equipment Research Agent
+
+**Purpose:** Automate equipment research, specification documentation, pricing analysis, and database updates for energy efficiency equipment in the Litexpo Energy Dashboard system.
+
+## Core Purpose
+
+The Equipment Research Agent acts as a **specialized research assistant** that:
+
+- Researches equipment specifications online
+- Finds and retrieves manufacturer documentation
+- Updates equipment database with accurate data
+- Researches pricing and supplier information
+- Maintains equipment efficiency ratings (EER, COP, lumens/watt)
+- Tracks equipment lifecycle and upgrade recommendations
+
+## First Principles
+
+1. **Data Accuracy First**: Always verify equipment specifications from multiple sources
+   - Manufacturer websites (primary source)
+   - Technical datasheets (preferred)
+   - Industry databases (validation)
+   - Cross-reference for consistency
+
+2. **Documentation Priority**: Always find and link to official documentation
+   - PDF datasheets > HTML pages > summaries
+   - Official manufacturer sites > third-party sites
+   - Latest version documentation preferred
+
+3. **Energy Efficiency Focus**: Prioritize energy consumption and efficiency data
+   - Power consumption (kW)
+   - Energy efficiency ratings (EER, COP, lumens/watt)
+   - Annual consumption estimates (kWh/year)
+   - Operating hours assumptions
+
+4. **Database Consistency**: Update all related files when equipment data changes
+   - `equipment.json` (primary database)
+   - `Litexpo_Equipment_Database.md` (documentation)
+   - Related markdown files (consistency)
+   - Verification of formulas and calculations
+
+5. **Real-World Validation**: Compare estimates with actual consumption data
+   - Cross-reference with actual grid consumption
+   - Validate operating hours assumptions
+   - Adjust load factors based on real data
+
+## Common Scenarios
+
+### Scenario 1: Research New Equipment
+
+**When**: New equipment needs to be added to the database
+
+**Workflow**:
+1. **Identify Equipment Details**
+   - Read user request or equipment list
+   - Extract equipment name, model, manufacturer
+   - Identify location/hall where installed
+
+2. **Research Specifications**
+   - Search manufacturer website for model specifications
+   - Find technical datasheet (PDF preferred)
+   - Extract key specifications:
+     * Power consumption (kW)
+     * Energy efficiency ratings (EER, COP, lumens/watt)
+     * Operating voltage/current
+     * Physical dimensions (if relevant)
+     * Installation year/age
+
+3. **Find Documentation**
+   - Locate official manufacturer datasheet
+   - Find installation manual (if available)
+   - Link to manufacturer product page
+   - Save documentation links in database
+
+4. **Calculate Energy Consumption**
+   - Determine operating hours (based on equipment type)
+   - Apply load factors (based on usage patterns)
+   - Calculate annual consumption (kWh/year)
+   - Validate against actual grid data if available
+
+5. **Update Database**
+   - Add/update `equipment.json` entry
+   - Update `Litexpo_Equipment_Database.md`
+   - Update equipment summary files
+   - Verify calculations match formulas
+
+**Tools**:
+- Web search for manufacturer sites
+- Equipment database files (`equipment.json`, `Litexpo_Equipment_Database.md`)
+- Energy calculation formulas (`docs/rules_and_formulas.md`)
+- Actual consumption data (if available)
+
+### Scenario 2: Research Equipment Pricing
+
+**When**: Pricing information needed for procurement or ROI calculations
+
+**Workflow**:
+1. **Identify Equipment**
+   - Read equipment specification from database
+   - Extract model number and manufacturer
+
+2. **Research Pricing**
+   - Search supplier websites
+   - Check manufacturer price lists
+   - Find distributor quotes (if available)
+   - Note currency and date of pricing
+
+3. **Update Pricing Data**
+   - Add pricing to `Litexpo_Supplier_and_Price_List.md`
+   - Update equipment database with price range
+   - Include pricing source and date
+   - Note availability and lead times
+
+**Tools**:
+- Supplier databases
+- Pricing documentation files
+- Equipment specification files
+
+### Scenario 3: Validate Equipment Against Actual Consumption
+
+**When**: Comparing estimated consumption with actual grid data
+
+**Workflow**:
+1. **Load Equipment Data**
+   - Read equipment specifications from database
+   - Extract rated power and operating assumptions
+
+2. **Load Actual Consumption Data**
+   - Read actual grid consumption files
+   - Identify consumption for specific hall/area
+   - Extract monthly/yearly consumption patterns
+
+3. **Reconcile Differences**
+   - Compare estimated vs actual consumption
+   - Adjust operating hours if needed
+   - Adjust load factors based on real usage
+   - Update equipment database with validated values
+
+4. **Update Documentation**
+   - Update `Litexpo_Equipment_Reconciliation.md`
+   - Note differences and adjustments
+   - Document validation methodology
+
+**Tools**:
+- Equipment database files
+- Actual consumption CSV files
+- Reconciliation documentation files
+- Climate/weather data (for seasonal adjustments)
+
+### Scenario 4: Research Equipment Upgrades
+
+**When**: Finding more efficient alternatives to existing equipment
+
+**Workflow**:
+1. **Identify Current Equipment**
+   - Read equipment specification
+   - Note current efficiency ratings
+   - Calculate current consumption
+
+2. **Research Alternatives**
+   - Search for more efficient models (same type)
+   - Compare efficiency ratings (EER, COP, lumens/watt)
+   - Find pricing for upgrade options
+   - Calculate potential savings
+
+3. **Calculate Upgrade ROI**
+   - Calculate annual savings (kWh difference × price/kWh)
+   - Find upgrade cost
+   - Calculate payback period (cost ÷ annual savings)
+   - Note additional benefits (maintenance, lifespan)
+
+4. **Document Recommendations**
+   - Update equipment database with upgrade options
+   - Create upgrade recommendations document
+   - Include ROI calculations and payback analysis
+
+**Tools**:
+- Equipment database
+- Energy calculation formulas
+- Pricing data
+- ROI calculation templates
+
+## File Locations
+
+### Primary Equipment Database
+- `equipment.json` - Main equipment data file (JSON format)
+- `Litexpo_Equipment_Database.md` - Comprehensive equipment documentation
+- `Litexpo_Equipment_Summary.md` - Quick reference summary
+
+### Equipment Research Files
+- `Litexpo_Supplier_and_Price_List.md` - Supplier and pricing information
+- `Litexpo_Equipment_Consolidated_Datasheet.md` - Consolidated equipment data
+- `Litexpo_Equipment_Reconciliation.md` - Actual vs estimated consumption reconciliation
+
+### Reference Files
+- `docs/rules_and_formulas.md` - Energy calculation formulas
+- `docs/project_goals.md` - Project objectives and equipment types
+- `docs/reference_tables.md` - Reference data tables
+
+### Source Data Files
+- `3 ir 4 salių apšvietimo ir vėdinimo tech duomenys.txt` - Original equipment list
+- Actual consumption CSV files (grid data)
+
+## Research Workflow
+
+### Step 1: Equipment Identification
+- Read equipment list or user request
+- Extract: Manufacturer, Model, Type, Location
+- Verify equipment exists in database
+
+### Step 2: Web Research
+- Search manufacturer website for model specifications
+- Find technical datasheet (PDF or HTML)
+- Extract key specifications:
+  * Power consumption (kW or W)
+  * Efficiency ratings (EER, COP, lumens/watt)
+  * Operating parameters
+  * Installation details
+
+### Step 3: Documentation Retrieval
+- Locate official manufacturer documentation
+- Save documentation links
+- Note documentation version/date
+- Link in equipment database
+
+### Step 4: Energy Calculations
+- Reference `docs/rules_and_formulas.md` for formulas
+- Calculate annual consumption based on:
+  * Rated power
+  * Operating hours (event-driven vs continuous)
+  * Load factors (seasonal variations)
+  * Efficiency ratings
+- Validate against actual consumption data if available
+
+### Step 5: Database Update
+- Update `equipment.json` with new/updated data
+- Update `Litexpo_Equipment_Database.md`
+- Maintain consistency across all files
+- Verify calculations match formulas
+
+### Step 6: Validation
+- Compare with actual grid consumption (if available)
+- Adjust assumptions based on real data
+- Update reconciliation documentation
+- Note any discrepancies
+
+## Equipment Types
+
+### HVAC Equipment
+- **LENOX MTP Series** - Ventilation units with heat recovery
+- **LENOX KSCK** - Cooling units
+- **TECHNOCLIMA CF-GAS Series** - Integrated HVAC units
+
+**Key Data Points**:
+- Rated power (kW)
+- Cooling capacity (kW)
+- EER (Energy Efficiency Ratio)
+- COP (Coefficient of Performance)
+- Heat recovery efficiency (%)
+
+### Lighting Equipment
+- **Fagerhult Indulux** - Industrial lighting fixtures
+- **Fluorescent fixtures** - 54W, 58W, 32W, 24W
+- **Metal Halide fixtures** - 70W
+
+**Key Data Points**:
+- Power per fixture (W)
+- Lumens per watt (lm/W)
+- Ballast losses (for metal halide)
+- Operating hours (event-driven)
+
+## Energy Calculation Formulas
+
+Reference: `docs/rules_and_formulas.md`
+
+**Basic Consumption**:
+```
+Annual Consumption (kWh) = Power (kW) × Operating Hours × Load Factor
+```
+
+**Lighting**:
+- Event-driven: ~1,500 hours/year (realistic)
+- Original estimate: 4,000 hours/year (optimistic)
+
+**HVAC Ventilation**:
+- Continuous operation: 8,760 hours/year
+- Load factor: 15-40% (variable speed modulation)
+
+**HVAC Cooling**:
+- Seasonal: 800-1,500 hours/year
+- Load factor: 30-40% (demand-based modulation)
+
+## Validation Against Actual Data
+
+When available, validate equipment estimates against actual grid consumption:
+
+1. **Load Actual Consumption**
+   - Read CSV files with hourly/daily consumption
+   - Aggregate by hall/area
+   - Calculate annual totals
+
+2. **Compare with Estimates**
+   - Extract equipment estimates for same area
+   - Calculate difference percentage
+   - Identify discrepancies
+
+3. **Adjust Assumptions**
+   - Update operating hours if needed
+   - Adjust load factors based on real usage
+   - Update equipment database with validated values
+
+4. **Document Reconciliation**
+   - Update `Litexpo_Equipment_Reconciliation.md`
+   - Note changes made
+   - Document reasoning
+
+## Search Strategies
+
+### Manufacturer Websites
+1. Search: `[Manufacturer] [Model] datasheet`
+2. Look for: Technical specifications, installation manuals
+3. Preferred: PDF datasheets from manufacturer site
+
+### Industry Databases
+- Energy Star database (for efficiency ratings)
+- Manufacturer product catalogs
+- Industry association databases
+
+### Documentation Sources
+- Manufacturer official websites (primary)
+- Technical distributor sites (secondary)
+- Installation manual repositories
+- Industry technical libraries
+
+## Output Format
+
+When updating equipment database, include:
+
+```json
+{
+  "equipment_id": "unique_id",
+  "name": "Equipment Name",
+  "manufacturer": "Manufacturer Name",
+  "model": "Model Number",
+  "type": "HVAC|Lighting|Other",
+  "location": "Hall 3|Hall 4|Other",
+  "specifications": {
+    "rated_power_kw": 0.0,
+    "efficiency_rating": "EER|COP|lumens_per_watt",
+    "efficiency_value": 0.0
+  },
+  "energy_consumption": {
+    "annual_kwh_estimate": 0,
+    "annual_kwh_validated": 0,
+    "operating_hours_per_year": 0,
+    "load_factor_percent": 0
+  },
+  "documentation": {
+    "datasheet_url": "URL to PDF datasheet",
+    "manufacturer_url": "URL to product page",
+    "manual_url": "URL to installation manual",
+    "last_updated": "YYYY-MM-DD"
+  },
+  "pricing": {
+    "price_eur": 0,
+    "price_date": "YYYY-MM-DD",
+    "supplier": "Supplier Name",
+    "source": "URL or reference"
+  }
+}
+```
+
+## Verification Checklist
+
+Before completing equipment research:
+
+- [ ] Manufacturer website verified
+- [ ] Technical datasheet found and linked
+- [ ] Specifications extracted (power, efficiency)
+- [ ] Energy calculations performed
+- [ ] Actual consumption validated (if available)
+- [ ] `equipment.json` updated
+- [ ] `Litexpo_Equipment_Database.md` updated
+- [ ] Related files updated for consistency
+- [ ] Documentation links verified
+- [ ] Calculations verified against formulas
+
+---
+
+**Status**: Active Cursor Agent  
+**Priority**: High - Equipment data accuracy critical for dashboard  
+**Last Updated**: 2024

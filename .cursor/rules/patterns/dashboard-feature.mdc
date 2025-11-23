@@ -1,0 +1,266 @@
+---
+description: Pattern for developing new dashboard features, metrics, and UI components
+---
+
+# Pattern: Dashboard Feature Development
+
+## When to Use
+
+- Adding new metric cards to Optimization Metrics
+- Creating new dashboard tabs
+- Enhancing existing tables (add columns, improve layout)
+- Adding new charts or visualizations
+- Modifying UI components (buttons, modals, forms)
+
+## Reference Implementation
+
+**Existing Metric Cards**: Lines 60-95 in `dashboard.html`  
+**Tab System**: Lines 36-51 in `dashboard.html`  
+**Equipment Table**: Lines 108-120 in `dashboard.html`  
+**Chart Implementation**: Lines 140-160 (Historical Data section)
+
+## Approach
+
+### Step 1: Find Similar Feature
+
+```bash
+# Search for existing pattern
+# Open dashboard.html
+# Find similar component (metric card, table, chart)
+# Copy structure exactly
+```
+
+**Example** - Finding metric card pattern:
+```html
+<!-- Existing pattern (lines 60-72) -->
+<div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-blue-500">
+    <p class="text-sm text-gray-500 font-medium uppercase">Electricity Savings</p>
+    <p class="text-2xl font-bold text-gray-900 mt-1">
+        <span id="metric-electricity-savings">-</span> kWh/yr
+    </p>
+</div>
+```
+
+### Step 2: Adapt HTML Structure
+
+**Tailwind CSS Patterns to Follow**:
+- Card: `bg-white rounded-xl shadow-sm p-6`
+- Border colors: `border-l-4 border-{color}-500`
+- Text hierarchy: `text-sm` (label) → `text-2xl font-bold` (value)
+- Color palette: blue, green, teal, purple, orange, indigo, yellow
+
+**Grid Layout**:
+```html
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <!-- Cards here -->
+</div>
+```
+
+### Step 3: Add JavaScript Logic
+
+**Where to Add**:
+- Dashboard initialization: `initPlanDashboard()` function
+- Equipment management: `loadEquipment()` function
+- Historical data: `initHistoryDashboard()` function
+
+**Pattern**:
+```javascript
+// 1. Calculate value using RulesEngine
+const newMetric = RulesEngine.calculateSomething(data);
+
+// 2. Update DOM
+document.getElementById('metric-new-metric').textContent = 
+    newMetric.toLocaleString(undefined, { maximumFractionDigits: 0 });
+
+// 3. If configuration changes affect it, update in updateDisplay()
+```
+
+### Step 4: Wire to Data Source
+
+**API Integration**:
+```javascript
+async function loadData() {
+    const response = await fetch(`${API_BASE_URL}/api/endpoint`);
+    const data = await response. json();
+    return data;
+}
+```
+
+**Event Listeners**:
+```javascript
+// If user can interact with feature
+document.getElementById('element-id').addEventListener('click', async () => {
+    // Handle interaction
+});
+```
+
+## Examples
+
+### Example 1: Add "Water Savings" Metric Card
+
+**Requirement**: Show water consumption reduction
+
+**Implementation**:
+
+```html
+<!-- Add to optimization metrics grid (after line 95) -->
+<div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-cyan-500">
+    <p class="text-sm text-gray-500 font-medium uppercase">Water Savings</p>
+    <p class="text-2xl font-bold text-gray-900 mt-1">
+        <span id="metric-water-savings">-</span> L/yr
+    </p>
+    <p class="text-xs text-gray-400 mt-1">From cooling systems</p>
+</div>
+```
+
+```javascript
+// Add to RulesEngine (if needed)
+calculateWaterSavings: (presentEquipment, potentialEquipment) => {
+    // Map equipment type to water usage
+    const WATER_PER_KWH = {
+        'Cooling': 2.5,  // liters per kWh
+        'HVAC': 1.8,
+        'default': 0
+    };
+    
+    let savings = 0;
+    // Calculate based on equipment changes
+    // ...
+    return savings;
+},
+
+// Add to initPlanDashboard() (around line 400)
+const waterSavings = RulesEngine.calculateWaterSavings(
+    data.present, 
+    data.potential
+);
+document.getElementById('metric-water-savings').textContent = 
+    waterSavings.toLocaleString(undefined, { maximumFractionDigits: 0 });
+```
+
+### Example 2: Add New Tab "Reports"
+
+**Requirement**: New tab to show generated reports
+
+**Implementation**:
+
+```html
+<!-- Add tab button (after line 51) -->
+<button 
+    class="tab-btn px-6 py-3 text-sm font-medium rounded-lg transition-colors" 
+    onclick="switchTab('reports')">
+    📊 Reports
+</button>
+
+<!-- Add tab view (after line 250) -->
+<div id="view-reports" class="view-content hidden">
+    <h2 class="text-2xl font-bold text-gray-900 mb-6">Energy Reports</h2>
+    
+    <div class="bg-white rounded-xl shadow-sm p-6">
+        <div id="reports-container">
+            <!-- Reports will be loaded here -->
+        </div>
+    </div>
+</div>
+```
+
+```javascript
+// Add initialization function
+async function initReportsView() {
+    const reports = await fetch(`${API_BASE_URL}/api/reports`).then(r => r.json());
+    
+    const container = document.getElementById('reports-container');
+    container.innerHTML = reports.map(report => `
+        <div class="border-b pb-4 mb-4">
+            <h3 class="font-bold">${report.title}</h3>
+            <p class="text-sm text-gray-600">${report.date}</p>
+            <a href="${report.url}" class="text-blue-500">Download PDF</a>
+        </div>
+    `).join('');
+}
+
+// Add to switchTab() function
+function switchTab(tab) {
+    // ... existing code ...
+    
+    if (tab === 'reports') {
+        initReportsView();
+    }
+}
+```
+
+### Example 3: Add Column to Equipment Table
+
+**Requirement**: Add "Last Updated" column to equipment table
+
+**Implementation**:
+
+```html
+<!-- Update table header (around line 115) -->
+<th class="text-left text-gray-600 font-medium">Last Updated</th>
+
+<!-- Update table row rendering (around line 485) -->
+<td class="py-4 px-4 border-b">
+    ${equipment.lastUpdated || 'N/A'}
+</td>
+```
+
+```javascript
+// If data structure needs updating
+// Modify server.py to include lastUpdated in equipment.json
+```
+
+## Tools & Integration
+
+**UI Framework**: Tailwind CSS (via CDN)  
+**Charts**: Chart.js (via CDN)  
+**Icons**: Unicode emoji (📊, ⚡, 💰, etc.)  
+**Responsive**: Mobile-first grid system
+
+## Verification Checklist
+
+- [ ] Feature displays correctly on desktop (1920x1080)
+- [ ] Feature displays correctly on tablet (768x1024)
+- [ ] Feature displays correctly on mobile (375x667)
+- [ ] No console errors
+- [ ] Data updates when settings change
+- [ ] Follows existing color scheme
+- [ ] Text is readable (contrast check)
+- [ ] Loading states handled (shows "-" or spinner)
+- [ ] Error states handled gracefully
+
+## Common Pitfalls
+
+**❌ Don't**:
+-  Use inline styles (use Tailwind classes)
+- Hardcode API URLs (use `API_BASE_URL` const)
+- Forget responsive classes (`md:`, `lg:`)
+- Mix color schemes (stick to palette)
+
+**✅ Do**:
+- Follow existing HTML structure exactly
+- Use semantic IDs (`metric-*`, `view-*`, `tab-*`)
+- Handle loading/error states
+- Test on multiple screen sizes
+- Update `initPlanDashboard()` or relevant init function
+
+## Testing
+
+```javascript
+// Manual test in browser console
+// 1. Check element exists
+document.getElementById('metric-new-feature'); // Should not be null
+
+// 2. Verify calculation
+const testValue = RulesEngine.calculateSomething(testData);
+console.log(testValue); // Should match expected value
+
+// 3. Force update
+updateDisplay(); // Should recalculate and update UI
+```
+
+## Related Patterns
+
+- **Rules Engine**: For calculation logic → `@rules/patterns/rules-engine.mdc`
+- **API Endpoint**: If new data needed → `@rules/patterns/api-endpoint.mdc`
+- **Documentation**: Update feature roadmap → `@rules/patterns/documentation.mdc`

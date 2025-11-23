@@ -1,0 +1,390 @@
+---
+description: Production deployment pattern following deployment_ekopolimeras.md
+---
+
+# Pattern: Production Deployment
+
+## When to Use
+
+- Initial VPS setup
+- Deploying new features
+- Applying hotfixes
+- Configuration updates
+- Security patches
+
+## Prerequisites
+
+**Required Access**:
+- VPS SSH: `root@72.61.139.58`
+- GitHub repo: `github.com/Kausiukas/energy`
+- Hostinger DNS: Access to `ekopolimeras.shop`
+
+**Required Files**:
+- `docs/deployment_ekopolimeras.md` - Full deployment guide
+- `server-cors.py` - Production server with CORS
+- `dashboard.html` - Updated with production API_BASE_URL
+
+## Pre-Deployment Checklist
+
+**Local Verification**:
+```bash
+# 1. Server runs without errors
+python server.py
+# Check: http://localhost:8001 loads
+
+# 2. All features tested
+# Open: http://localhost:8001/dashboard.html
+# Test: All tabs, all features, all calculations
+
+# 3. No console errors
+# Browser DevTools → Console → Should be clean
+
+# 4. Git committed
+git status  # Should show "working tree clean"
+git log -1  # Verify commit message clear
+
+# 5. Pushed to GitHub
+git push origin main
+```
+
+**Documentation Updated**:
+- [ ] `docs/rules_and_formulas.md` (if formulas changed)
+- [ ] `docs/feature_roadmap.md` (if feature implemented)
+- [ ] `README.md` (if API changed)
+- [ ] `CHANGELOG.md` (add version entry)
+
+## Deployment Methods
+
+### Method 1: Manual Deployment (Recommended for First Time)
+
+**Step 1: Backup Current State**
+```bash
+ssh root@72.61.139.58
+
+cd /var/www/energy-dashboard
+tar -czf ../backups/pre-deploy-$(date +%s).tar.gz .
+
+# Verify backup created
+ls -lh ../backups/
+```
+
+**Step 2: Update Code**
+```bash
+# Pull latest from GitHub
+git fetch origin
+git status
+
+# Check what will change
+git diff HEAD..origin/main
+
+# Pull if changes look correct
+git pull origin main
+```
+
+**Step 3: Restart Service**
+```bash
+# Restart  Python service
+systemctl restart energy-dashboard
+
+# Check status
+systemctl status energy-dashboard
+
+# Should show "active (running)"
+```
+
+**Step 4: Health Check**
+```bash
+# Test API endpoint
+curl -f https://energy.ekopolimeras.shop/api/equipment
+
+# Should return JSON data
+
+# Check logs for errors
+journalctl -u energy-dashboard -n 50
+```
+
+**Step 5: Verify in Browser**
+```
+Navigate to: https://blog.ekopolimeras.shop/energy-dashboard
+
+Test:
+- [ ] Page loads
+- [ ] No console errors (F12 → Console)
+- [ ] Metrics display
+- [ ] Equipment table loads
+- [ ] Settings modal works
+- [ ] Historical charts render
+```
+
+### Method 2: Automated Deployment (Future - via Deployer Agent)
+
+```bash
+# On VPS, run deployment script
+/opt/agents/deployer/deploy.sh
+
+# Script will:
+# 1. Create backup
+# 2. Pull latest code
+# 3. Run tests
+# 4. Restart service
+# 5. Health check
+# 6. Rollback if failed
+```
+
+## Initial VPS Setup (First Time Only)
+
+**Follow**: `docs/deployment_ekopolimeras.md`
+
+**Summary**:
+```bash
+# 1. Install dependencies
+apt update && apt install python3 git nginx certbot
+
+# 2. Clone repository
+cd /var/www
+git clone https://github.com/Kausiukas/energy.git energy-dashboard
+
+# 3. Create systemd service
+nano /etc/systemd/system/energy-dashboard.service
+# [Service]
+# ExecStart=/usr/bin/python3 /var/www/energy-dashboard/server-cors.py
+# WorkingDirectory=/var/www/energy-dashboard
+
+systemctl enable energy-dashboard
+systemctl start energy-dashboard
+
+# 4. Configure nginx
+nano /etc/nginx/sites-available/energy-api
+# proxy_pass http://127.0.0.1:8001;
+
+ln -s /etc/nginx/sites-available/energy-api /etc/nginx/sites-enabled/
+nginx -t && systemctl reload nginx
+
+# 5. Setup SSL
+certbot --nginx -d energy.ekopolimeras.shop
+
+# 6. Configure firewall
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw allow 22/tcp
+ufw enable
+```
+
+## Rollback Procedure
+
+**If deployment fails**:
+
+```bash
+ssh root@72.61.139.58
+cd /var/www/energy-dashboard
+
+# 1. Find latest backup
+ls -lt ../backups/ | head
+
+# 2. Extract backup
+tar -xzf ../backups/pre-deploy-[timestamp].tar.gz
+
+# 3. Restart service
+systemctl restart energy-dashboard
+
+# 4. Verify
+curl https://energy.ekopolimeras.shop/api/equipment
+```
+
+## Hotfix Deployment
+
+**For urgent bug fixes**:
+
+```bash
+# 1. Fix locally and test
+# 2. Commit with "hotfix:" prefix
+git commit -m "hotfix: fix critical calculation error"
+git push origin main
+
+# 3. Deploy immediately (skip normal testing)
+ssh root@72.61.139.58
+cd /var/www/energy-dashboard
+git pull origin main
+systemctl restart energy-dashboard
+
+# 4. Monitor for 15 minutes
+journalctl -u energy-dashboard -f
+```
+
+## Configuration Updates
+
+**Updating environment variables or configuration**:
+
+```bash
+ssh root@72.61.139.58
+
+# Edit configuration
+cd /var/www/energy-dashboard
+nano config.json
+
+# Restart to apply
+systemctl restart energy-dashboard
+```
+
+## SSL Certificate Renewal
+
+**Handled automatically by certbot**, but manual renewal:
+
+```bash
+ssh root@72.61.139.58
+
+# Test renewal
+certbot renew --dry-run
+
+# Force renewal
+certbot renew --force-renewal
+
+# Reload nginx
+systemctl reload nginx
+```
+
+## Monitoring Post-Deployment
+
+**First Hour After Deployment**:
+```bash
+# Watch logs in real-time
+journalctl -u energy-dashboard -f
+
+# Check error rate
+journalctl -u energy-dashboard --since "1 hour ago" | grep -i error
+
+# Monitor nginx access
+tail -f /var/log/nginx/energy-api-access.log
+```
+
+**Check Performance**:
+```bash
+# API response time
+time curl -s https://energy.ekopolimeras.shop/api/equipment > /dev/null
+
+# Should be < 500ms
+```
+
+**Verify Data Persistence**:
+```
+1. Make a change in dashboard (add equipment)
+2. Reload page
+3. Confirm change persisted
+```
+
+## Common Deployment Issues
+
+### Issue: "502 Bad Gateway"
+
+**Cause**: Backend not running
+
+**Solution**:
+```bash
+systemctl status energy-dashboard
+# If "inactive", restart:
+systemctl start energy-dashboard
+```
+
+### Issue: "CORS Error"
+
+**Cause**: Wrong ALLOWED_ORIGIN in server-cors.py
+
+**Solution**:
+```bash
+cd /var/www/energy-dashboard
+grep ALLOWED_ORIGIN server-cors.py
+# Should be: 'https://blog.ekopolimeras.shop'
+
+# If wrong, fix and restart
+nano server-cors.py
+systemctl restart energy-dashboard
+```
+
+### Issue: " Changes not visible"
+
+**Cause**: Browser cache or git pull didn't happen
+
+**Solution**:
+```bash
+# On VPS
+git log -1  # Check if latest commit is there
+git pull origin main  # Pull again if needed
+
+# On browser
+Ctrl+Shift+R  # Hard refresh (clear cache)
+```
+
+### Issue: "Permission Denied"
+
+**Cause**: File permissions wrong
+
+**Solution**:
+```bash
+cd /var/www/energy-dashboard
+chown -R www-data:www-data .
+chmod -R 755 .
+systemctl restart energy-dashboard
+```
+
+## Security Checks Post-Deployment
+
+```bash
+# 1. Verify HTTPS
+curl -I https://energy.ekopolimeras.shop | grep -i "Strict-Transport"
+# Should have HSTS header
+
+# 2. Check firewall
+ufw status
+# Should only allow 22, 80, 443
+
+# 3. Verify CORS restricted
+curl -H "Origin: https://malicious.com" https://energy.ekopolimeras.shop/api/equipment
+# Should NOT return Access-Control-Allow-Origin: malicious.com
+
+# 4. Check for exposed secrets
+grep -r "password\|secret\|key" /var/www/energy-dashboard/*.py
+# Should not find hardcoded credentials
+```
+
+## Deployment Checklist
+
+**Before Deployment**:
+- [ ] Code tested locally
+- [ ] Git committed and pushed
+- [ ] Documentation updated
+- [ ] Changelog entry added
+- [ ] Breaking changes documented
+- [ ] Backup plan ready
+
+**During Deployment**:
+- [ ] Backup created
+- [ ] Code pulled successfully
+- [ ] Service restarted without errors
+- [ ] Health check passed
+- [ ] No errors in logs
+
+**After Deployment**:
+- [ ] Frontend accessible (blog.ekopolimeras.shop)
+- [ ] API responding (energy.ekopolimeras.shop)
+- [ ] All features tested
+- [ ] Performance acceptable
+- [ ] Logs monitored for 1 hour
+- [ ] User notified (if breaking changes)
+
+## Deployment Frequency
+
+**Recommended**:
+- **Features**: Weekly deployment window (e.g., Friday 2 PM)
+- **Hotfixes**: As needed (any time)
+- **Security**: Immediate (critical), weekly (non-critical)
+- **Configuration**: As needed (low-risk)
+
+## Related Patterns
+
+- **Debugging**: If deployment fails → `@rules/patterns/debugging.mdc`
+- **Documentation**: Update docs → `@rules/patterns/documentation.mdc`
+
+## Related Protocols
+
+- **Deployment Protocol**: Detailed procedures → `@rules/protocols/deployment.mdc`
+- **Testing**: Pre-deployment testing → `@rules/protocols/testing.mdc`

@@ -1,0 +1,32 @@
+name: curator
+type: backup_automation
+
+backup:
+  directory: /var/www/energy-dashboard/backups
+  source_directory: /var/www/energy-dashboard
+  retention_days: 30  # Keep backups for 30 days
+
+alerts:
+  email: admin@litexpo.com  # UPDATE THIS with your email address
+
+# Backup schedule (handled by cron)
+schedule:
+  time: "02:00"  # Daily at 2 AM
+  timezone: UTC
+
+# Backup naming
+naming:
+  format: "backup-%Y%m%d_%H%M%S.tar.gz"  # Date/time format
+
+# Compression
+compression:
+  level: 9  # Maximum compression (1-9)
+  format: tar.gz
+
+# Files/directories to exclude from backup (optional)
+exclude:
+  - "*.log"
+  - "*.tmp"
+  - "__pycache__"
+  - ".git"
+

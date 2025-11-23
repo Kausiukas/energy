@@ -1,0 +1,37 @@
+name: observer
+type: performance_monitoring
+
+api:
+  url: https://energy.ekopolimeras.shop/api/equipment
+  timeout: 10  # seconds
+
+thresholds:
+  response_time_warning_ms: 500  # Alert if response > 500ms
+  response_time_critical_ms: 2000  # Critical alert if response > 2000ms
+  error_rate_critical_percent: 5  # Alert if error rate > 5%
+
+# Resource monitoring thresholds
+resources:
+  cpu_warning_percent: 80
+  memory_warning_percent: 85
+  disk_warning_percent: 90
+
+alerts:
+  email: admin@litexpo.com  # UPDATE THIS with your email address
+
+# Metrics storage
+metrics:
+  file: /var/log/performance-metrics.csv
+  retention_days: 90  # Keep metrics for 90 days
+
+# Service monitoring
+services:
+  - name: energy-dashboard
+    type: systemd
+
+# Performance report generation
+reports:
+  generate: true
+  directory: /var/log/agents
+  frequency: daily
+

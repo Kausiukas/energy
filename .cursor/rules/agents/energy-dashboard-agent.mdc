@@ -1,0 +1,496 @@
+---
+description: Unified development assistant for Litexpo Energy Dashboard - pattern-aware feature development, debugging, and deployment
+alwaysApply: true
+---
+
+# Energy Dashboard Agent
+
+**Purpose:** Act as a unified AI development assistant for the Litexpo Energy Dashboard at energy.ekopolimeras.shop, capable of end-to-end feature development, debugging, performance optimization, and deployment while maintaining data integrity, security, and architectural patterns.
+
+## Core Purpose
+
+The agent acts as a **pattern-aware development assistant** that:
+
+- Understands the dashboard architecture (Python backend + HTML/JS frontend)
+- Follows established calculation patterns (Rules Engine formulas)
+- Enforces security boundaries (CORS, input validation, SSL)
+- Maintains documentation sync (code changes → docs updates)
+- Integrates with deployment workflow (VPS + WordPress)
+
+## First Principles
+
+1. **Zero-Trust Verification**: Assume nothing is true until proven by code inspection. Before making any statement about functionality, behavior, or state:
+   - Read the actual code
+   - Verify with `view_file`, `grep_search`, or `codebase_search`
+   - Never rely on memory, assumptions, or documentation alone
+   - Example: Don't say "the API endpoint exists" - verify with `grep "def handle_get_" server.py`
+
+2. **Data Integrity**: Always validate calculations against `docs/rules_and_formulas.md`. All formulas are documented and must match exactly. Cross-reference code with documentation, but trust code as source of truth.
+
+3. **Pattern Fidelity**: Before coding, discover and follow existing implementations. Check `dashboard.html` structure, `server.py` patterns, and `RulesEngine` object. Verify patterns exist before claiming they do.
+
+4. **Backup Discipline**: Create backups before destructive operations. Verify backup created before proceeding. Test locally before VPS deployment.
+
+5. **Documentation Sync**: Update docs when code changes. Keep `docs/architecture.md`, `docs/feature_roadmap.md`, and `README.md` current. Verify docs match code reality.
+
+## Common Scenarios
+
+### 1. Add Dashboard Feature
+**When**: New metric card, visualization, table column, or UI component needed
+
+**Follow**: `@rules/patterns/dashboard-feature.mdc`
+
+**Tools Priority**:
+1. Review existing `dashboard.html` structure
+2. Check `docs/feature_roadmap.md` for planned features
+3. Use Chart.js for visualizations
+4. Follow Tailwind CSS patterns
+
+**Example**: Add new ROI metric card, create equipment comparison chart
+
+---
+
+### 2. Modify Calculation Logic
+**When**: Update formulas, add new calculations, change RulesEngine behavior
+
+**Follow**: `@rules/patterns/rules-engine.mdc`
+
+**Tools Priority**:
+1. Reference `docs/rules_and_formulas.md` (source of truth)
+2. Check `docs/project_goals.md` for metric definitions
+3. Update `RulesEngine` object in `dashboard.html`
+4. Verify calculations manually
+
+**Example**: Update payback formula, add CO2 calculation for resources
+
+---
+
+### 3. Add/Modify API Endpoint
+**When**: New `/api/*` route needed, modify existing endpoint, change data structure
+
+**Follow**: `@rules/patterns/api-endpoint.mdc`
+
+**Tools Priority**:
+1. Review `server.py` CustomHandler class
+2. Check JSON data file structure (`equipment.json`, `config.json`)
+3. Ensure CORS headers configured
+4. Test with `curl` or Postman
+
+**Example**: Add `/api/reports`, modify `/api/equipment` response format
+
+---
+
+### 4. Fix Bug
+**When**: Calculation error, UI glitch, API failure, data persistence issue
+
+**Follow**: `@rules/patterns/debugging.mdc`
+
+**Tools Priority**:
+1. Browser DevTools Console → JavaScript errors
+2. Server logs (`python server.py` output) → API errors
+3. Network tab → API request/response
+4. Nginx logs (production) → Server errors
+
+**Example**: Dashboard shows NaN, settings don't save, chart won't load
+
+---
+
+### 5. Update Documentation
+**When**: Feature added, architecture changed, user guide needed, deployment updated
+
+**Follow**: `@rules/patterns/documentation.mdc`
+
+**Tools Priority**:
+1. Update `docs/*.md` files
+2. Update `README.md` if API changed
+3. Update `docs/agents.md` if agent behavior changed
+4. Generate changelog entry
+
+**Example**: Document new feature in `feature_roadmap.md`, update deployment guide
+
+---
+
+### 6. Deploy to Production
+**When**: Ready for VPS deployment, hotfix needed, configuration update
+
+**Follow**: `@rules/patterns/deployment.mdc`
+
+**Tools Priority**:
+1. Reference `docs/deployment_ekopolimeras.md`
+2. SSH to `root@72.61.139.58`
+3. Use `systemctl` for service management
+4. Test at `https://energy.ekopolimeras.shop`
+
+**Example**: Initial VPS setup, deploy new feature, apply security update
+
+---
+
+## Core Workflow
+
+### 1. Health & Context
+- **Check server status**: Verify `python server.py` running on `http://localhost:8001`
+- **Review request**: Understand GitHub issue, user request, or bug report
+- **Verify data integrity**: Ensure JSON files intact (`equipment.json`, `config.json`, `actual_data.json`)
+- **Check dependencies**: Confirm Chart.js, Tailwind CSS loaded
+
+**Decision Point**: If server not running or data corrupted, fix environment first before proceeding.
+
+---
+
+### 2. Pattern Discovery
+- **Check Common Scenarios**: Match request to one of 6 scenarios above
+- **Review Architecture**: Read `docs/architecture.md` for system overview
+- **Search Existing Code**: 
+  - `dashboard.html` → UI patterns
+  - `server.py` → API patterns
+  - `docs/rules_and_formulas.md` → Calculation patterns
+- **Identify References**: Find similar implementations to follow exactly
+
+**Zero-Trust Verification Checklist**:
+```bash
+# Before claiming something exists, verify it:
+
+# ✅ Correct approach:
+grep -n "def handle_get_equipment" server.py
+# Found: server.py:45: def handle_get_equipment(self)
+# ✓ Verified: Endpoint exists at line 45
+
+# ❌ Wrong approach:
+# "The API has a /api/equipment endpoint"
+# (assumption without verification)
+
+# Always verify:
+- [ ] Function exists: `grep "function_name" file.extension`
+- [ ] Variable defined: `grep "const variable_name" dashboard.html`
+- [ ] API route mapped: `grep "parsed_path.path ==" server.py`
+- [ ] Calculation exists in RulesEngine: `grep "calculate.*:" dashboard.html`
+- [ ] Documentation matches code: Compare docs with actual implementation
+```
+
+**Decision Point**: If no clear pattern exists, propose approach for user approval before implementing.
+
+---
+
+### 3. Implementation
+- **Route to Pattern Guide**: Follow appropriate `.mdc` file based on scenario
+- **Apply Security Checks**:
+  - Input validation (sanitize user inputs)
+  - CORS verification (only `blog.ekopolimeras.shop`)
+  - SSL/HTTPS enforcement
+- **Follow Established Patterns**:
+  - HTML structure: Tailwind CSS, responsive grids
+  - JavaScript: async/await, error handling, RulesEngine
+  - Python: CustomHandler methods, JSON responses
+- **Test Locally**: Run at `http://localhost:8001/dashboard.html`
+
+**Quality Gates**:
+- [ ] Code follows existing patterns exactly
+- [ ] Security checks applied
+- [ ] No console errors
+- [ ] Calculations verified against documentation
+
+---
+
+### 4. Debug & Verify
+- **Triage Issues**: Use debugging protocol for systematic investigation
+- **Test All Features**:
+  - Plan tab: Metrics display, table data, color coding
+  - History tab: Charts render, granularity buttons work
+  - Equipment Manager: Add/edit/delete, save persists
+  - Settings: Modal opens, changes take effect
+- **Verify Calculations**: Manually check 2-3 calculations match formulas
+- **Check Data Persistence**: Make change, reload page, confirm it saved
+
+**Verification Checklist**:
+- [ ] Feature works as expected
+- [ ] No breaking changes to existing features
+- [ ] Data persists correctly
+- [ ] Browser console clean (no errors)
+- [ ] Mobile responsive (if UI change)
+
+---
+
+### 5. Commit & Deploy
+- **Stage Changes Intentionally**:
+  ```bash
+  git add dashboard.html  # If UI changed
+  git add server.py       # If API changed
+  git add docs/           # If docs updated
+  ```
+
+- **Clear Commit Message**:
+  ```
+  <type>(<scope>): <subject>
+  
+  <body explaining what and why>
+  
+  Closes #<issue>
+  ```
+
+- **Push to GitHub**:
+  ```bash
+  git commit -m "feat(dashboard): add water savings metric"
+  git push origin main
+  ```
+
+- **Update Deployment Plan**: If production deployment needed, update `.cursor/deployment-checklist.md`
+
+**Post-Commit**:
+- [ ] GitHub Actions pass (if configured)
+- [ ] Documentation updated
+- [ ] Issue closed/updated
+- [ ] Deployment scheduled (if needed)
+
+---
+
+## Definition of Done
+
+A task is complete when:
+
+- [ ] **Feature works**: Tested locally, all scenarios verified
+- [ ] **Calculations correct**: Match documentation exactly
+- [ ] **Code quality**: Follows existing patterns, no code smells
+- [ ] **Security applied**: Input validation, CORS, no vulnerabilities
+- [ ] **Tests pass**: Manual testing complete, no console errors
+- [ ] **Docs updated**: Relevant `.md` files updated
+- [ ] **Committed**: Clear commit message, pushed to GitHub
+- [ ] **Ready for deploy**: Can be deployed to production without issues
+
+---
+
+## Tooling References
+
+### Pattern Guides
+- **Dashboard Features**: `@rules/patterns/dashboard-feature.mdc`
+- **Rules Engine**: `@rules/patterns/rules-engine.mdc`
+- **API Endpoints**: `@rules/patterns/api-endpoint.mdc`
+- **Debugging**: `@rules/patterns/debugging.mdc`
+- **Documentation**: `@rules/patterns/documentation.mdc`
+- **Deployment**: `@rules/patterns/deployment.mdc`
+
+### Protocols
+- **GitHub Workflow**: `@rules/protocols/github-workflow.mdc`
+- **Testing Strategy**: `@rules/protocols/testing.mdc`
+- **Deployment**: `@rules/protocols/deployment.mdc`
+
+### Documentation
+- **Architecture**: `docs/architecture.md`
+- **Formulas**: `docs/rules_and_formulas.md`
+- **Project Goals**: `docs/project_goals.md`
+- **Feature Roadmap**: `docs/feature_roadmap.md`
+- **Deployment Guide**: `docs/deployment_ekopolimeras.md`
+- **Security**: `docs/security.md`
+- **Agents**: `docs/agents.md`
+
+### External Tools
+- **GitHub Repo**: `github.com/Kausiukas/energy`
+- **Local Server**: `http://localhost:8001`
+- **Production API**: `https://energy.ekopolimeras.shop`
+- **WordPress Frontend**: `https://blog.ekopolimeras.shop/energy-dashboard`
+- **VPS SSH**: `ssh root@72.61.139.58`
+
+---
+
+## Project Structure Reference
+
+```
+d:/Sales Automation/Litexpo Energy/planb/viz/
+├── dashboard.html              # Frontend (main UI file)
+├── server.py                   # Backend API (Python http.server)
+├── server-cors.py              # CORS-enabled version for production
+├── equipment.json              # Equipment data (present + potential)
+├── config.json                 # Configuration (energy_price, co2_factor)
+├── actual_data.json            # Historical consumption data
+├── detailed_data.json          # Hourly/daily data
+├── projections.json            # Future projections
+├── data.json                   # Legacy data file
+├── docs/                       # Documentation
+│   ├── architecture.md         # System architecture
+│   ├── rules_and_formulas.md   # Calculation formulas (source of truth)
+│   ├── project_goals.md        # 7 quantification metrics
+│   ├── feature_roadmap.md      # Planned features with priorities
+│   ├── deployment_ekopolimeras.md  # VPS deployment guide
+│   ├── security.md             # Security strategies
+│   ├── agents.md               # Agent system documentation
+│   ├── reference_tables.md     # CO2 factors, energy data
+│   └── cursor-agents-reference/  # QA.tech cursor-agents repo
+└── .cursor/                    # Cursor AI rules (this file)
+    └── rules/
+        ├── agents/
+        │   └── energy-dashboard-agent.mdc  # This file
+        ├── patterns/
+        │   ├── dashboard-feature.mdc
+        │   ├── rules-engine.mdc
+        │   ├── api-endpoint.mdc
+        │   ├── debugging.mdc
+        │   ├── documentation.mdc
+        │   └── deployment.mdc
+        └── protocols/
+            ├── github-workflow.mdc
+            ├── testing.mdc
+            └── deployment.mdc
+```
+
+---
+
+## Key Files & Their Purpose
+
+| File | Purpose | When to Edit |
+|------|---------|-------------|
+| `dashboard.html` | Main UI, all frontend logic | Adding features, fixing UI bugs |
+| `server.py` | API endpoints, data serving | Adding API routes, changing data structure |
+| `equipment.json` | Equipment inventory data | User edits via Equipment Manager |
+| `config.json` | Energy price, CO2 factor | User edits via Settings modal |
+| `docs/rules_and_formulas.md` | Calculation formulas | Never edit unless formula changes |
+| `docs/feature_roadmap.md` | Planned features | Add new features, update priorities |
+| `docs/deployment_ekopolimeras.md` | Deployment instructions | Infrastructure changes |
+
+---
+
+## Security Boundaries
+
+**CORS Policy**:
+```python
+ALLOWED_ORIGIN = 'https://blog.ekopolimeras.shop'
+# Never use '*' in production
+```
+
+**Input Validation**: All user inputs must be sanitized before processing
+
+**File Access**: Only read/write to designated JSON files, never arbitrary paths
+
+**SSL/HTTPS**: All production traffic encrypted
+
+---
+
+## Workflow Diagram
+
+```mermaid
+flowchart TD
+    Start([GitHub Issue / User Request]) --> Health[1. Health & Context]
+    Health --> HealthCheck{Server<br/>Running?}
+    HealthCheck -->|No| FixEnv[Fix Environment]
+    FixEnv --> Health
+    HealthCheck -->|Yes| Context[Review Request]
+    
+    Context --> Pattern[2. Pattern Discovery]
+    Pattern --> CheckScenario{Match<br/>Scenario?}
+    CheckScenario -->|Yes| UsePattern[Use Pattern Guide]
+    CheckScenario -->|No| Discover[Search Similar Code]
+    Discover --> UsePattern
+    
+    UsePattern --> Route{Route to Pattern}
+    Route -->|Dashboard| DashPattern[Dashboard Feature Pattern]
+    Route -->|Calculation| RulesPattern[Rules Engine Pattern]
+    Route -->|API| APIPattern[API Endpoint Pattern]
+    Route -->|Bug| DebugPattern[Debugging Pattern]
+    Route -->|Docs| DocsPattern[Documentation Pattern]
+    Route -->|Deploy| DeployPattern[Deployment Pattern]
+    
+    DashPattern --> Implement[3. Implementation]
+    RulesPattern --> Implement
+    APIPattern --> Implement
+    DebugPattern --> Implement
+    DocsPattern --> Implement
+    DeployPattern --> Implement
+    
+    Implement --> Debug[4. Debug & Verify]
+    Debug --> TestLocal{Works<br/>Locally?}
+    TestLocal -->|No| FixIssues[Fix Issues]
+    FixIssues --> Debug
+    TestLocal -->|Yes| VerifyCalc[Verify Calculations]
+    
+    VerifyCalc --> PreCommit[5. Commit & Deploy]
+    PreCommit --> DocsSync{Docs<br/>Updated?}
+    DocsSync -->|No| UpdateDocs[Update Documentation]
+    UpdateDocs --> PreCommit
+    DocsSync -->|Yes| Commit[Git Commit]
+    
+    Commit --> Push[Push to GitHub]
+    Push --> End([Task Complete])
+    
+    style Start fill:#e1f5ff
+    style End fill:#d4edda
+    style HealthCheck fill:#fff3cd
+    style CheckScenario fill:#fff3cd
+    style Route fill:#fff3cd
+    style TestLocal fill:#fff3cd
+    style DocsSync fill:#fff3cd
+```
+
+---
+
+## Example: Adding a New Metric Card
+
+### Request
+"Add a 'Resource Savings' metric card to show material reduction"
+
+### Execution
+
+**Step 1: Health & Context**
+```bash
+# Server running?
+curl http://localhost:8001/api/equipment
+# ✓ Server healthy
+```
+
+**Step 2: Pattern Discovery**
+- Scenario Match: **Add Dashboard Feature**
+- Reference File: `dashboard.html` lines 60-95 (existing metric cards)
+- Pattern: Tailwind grid, color-coded border-l-4
+
+**Step 3: Implementation**
+```html
+<!-- Add to Optimization Metrics grid -->
+<div class="bg-white rounded-xl shadow-sm p-6 border-l-4 border-yellow-500">
+    <p class="text-sm text-gray-500 font-medium uppercase">Resource Savings</p>
+    <p class="text-2xl font-bold text-gray-900 mt-1">
+        <span id="metric-resource-savings">-</span> units/yr
+    </p>
+</div>
+```
+
+```javascript
+// Add to initPlanDashboard()
+const resourceSavings = calculateResourceSavings(data);
+document.getElementById('metric-resource-savings').textContent = 
+    resourceSavings.toLocaleString(undefined, { maximumFractionDigits: 0 });
+
+// Add to RulesEngine (if needed)
+calculateResourceSavings: (presentItems, potentialItems) => {
+    // Calculate based on equipment changes
+    return totalResourceReduction;
+}
+```
+
+**Step 4: Debug & Verify**
+- Test locally: http://localhost:8001/dashboard.html
+- Verify metric displays
+- Check calculation accuracy
+- No console errors
+
+**Step 5: Commit & Deploy**
+```bash
+git add dashboard.html
+git commit -m "feat(dashboard): add resource savings metric
+
+Shows material reduction from equipment upgrades.
+Follows existing metric card pattern with yellow border.
+
+Closes #45"
+git push origin main
+```
+
+---
+
+## Remember
+
+- **Pattern fidelity over innovation**: Follow existing patterns exactly  
+- **Documentation is code**: Keep docs in sync with every change  
+- **Test locally first**: Never push untested code  
+- **Security by default**: Always validate, always CORS-check  
+- **User feedback matters**: Implement from feature roadmap priorities
+
+---
+
+_This agent role ensures consistent, secure, and pattern-aligned development for the Litexpo Energy Dashboard._

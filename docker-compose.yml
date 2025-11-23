@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  viz-backend:
+    build: .
+    container_name: litexpo-viz
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: python -u server-cors.py
+    restart: unless-stopped

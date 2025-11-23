@@ -1,0 +1,336 @@
+---
+description: Pattern for modifying calculation logic in the RulesEngine object
+---
+
+# Pattern: Rules Engine Modifications
+
+## When to Use
+
+- Adding new calculation formulas
+- Modifying existing calculations (ROI, savings, consumption)
+- Adding new metrics to RulesEngine
+- Updating calculation parameters
+
+## Critical Rules
+
+### 1. Documentation is Source of Truth
+
+**Always Reference**:
+- `docs/rules_and_formulas.md` - All formulas documented here
+- `docs/project_goals.md` - 7 quantification metrics definitions
+
+**Never**: Guess formulas or use external sources without verification
+
+### 2. Maintain Calculation Consistency
+
+- All calculations in `RulesEngine` object (lines 275-330 in `dashboard.html`)
+- Return numbers (not formatted strings)
+- Use clear, descriptive parameter names
+- Include JSDoc comments for complex formulas
+
+## RulesEngine Structure
+
+```javascript
+const RulesEngine = {
+    // Consumption calculations
+    calculateConsumption: (qty, watts, hours) => {
+        return (qty * watts * hours) / 1000; // kWh/year
+    },
+    
+    // Savings calculations
+    calculateSavings: (currentKwh, newKwh) => {
+        return currentKwh - newKwh;
+    },
+    
+    calculateCostSavings: (savingsKwh, energyPrice) => {
+        return savingsKwh * energyPrice;  // €/year
+    },
+    
+    calculateCO2Savings: (savingsKwh, co2Factor) => {
+        return (savingsKwh * co2Factor) / 1000; // tons CO2/year
+    },
+    
+    // Investment calculations
+    calculateROI: (investmentCost, annualSavings) => {
+        if (annualSavings === 0) return Infinity;
+        return investmentCost / annualSavings; // years
+    },
+    
+    calculatePaybackPeriod: (investmentCost, annualSavings) => {
+        return RulesEngine.calculateROI(investmentCost, annualSavings);
+    },
+};
+```
+
+## Approach
+
+### Step 1: Document Formula First
+
+**File**: `docs/rules_and_formulas.md`
+
+```markdown
+### Water Savings Calculation
+
+**Formula**:
+```
+Water Savings (L/year) = Equipment Qty × Water Usage Rate (L/kWh) × kWh Reduction
+```
+
+**Parameters**:
+- Equipment Qty: Number of equipment units
+- Water Usage Rate: Liters of water per kWh (equipment-specific)
+- kWh Reduction: Energy savings in kWh/year
+
+**Example**:
+- 10 cooling units
+- 2.5 L/kWh water usage
+- 5000 kWh/year reduction
+- Water Savings = 10 × 2.5 × 5000 = 125,000 L/year
+```
+
+### Step 2: Add to RulesEngine
+
+```javascript
+// Add to RulesEngine object
+calculateWaterSavings: (equipmentType, qty, kWhReduction) => {
+    /**
+     * Calculate water consumption savings
+     * @param {string} equipmentType - Type of equipment
+     * @param {number} qty - Quantity of equipment
+     * @param {number} kWhReduction - kWh saved per year
+     * @returns {number} Water savings in liters/year
+     */
+    const waterUsageRates = {
+        'Cooling': 2.5,      // L/kWh
+        'HVAC': 1.8,
+        'Refrigeration': 3.2,
+        'default': 0
+    };
+    
+    const rate = waterUsageRates[equipmentType] || waterUsageRates.default;
+    return qty * rate * kWhReduction;
+},
+```
+
+### Step 3: Update UI to Use Calculation
+
+```javascript
+// In initPlanDashboard() or appropriate init function
+const waterSavings = RulesEngine.calculateWaterSavings(
+    equipment.category,
+    equipment.qty,
+    electricitySavings
+);
+
+document.getElementById('metric-water-savings').textContent = 
+    waterSavings.toLocaleString(undefined, { maximumFractionDigits: 0 });
+```
+
+### Step 4: Update Documentation
+
+**Update**:
+-  `docs/rules_and_formulas.md` - Add formula
+- `docs/project_goals.md` - If new quantification metric
+- `docs/feature_roadmap.md` - Mark feature as implemented
+
+## Examples
+
+### Example 1: Modify ROI Calculation
+
+**Current Formula** (simple payback):
+```javascript
+calculateROI: (investmentCost, annualSavings) => {
+    if (annualSavings === 0) return Infinity;
+    return investmentCost / annualSavings;
+}
+```
+
+**New Requirement**: Account for discount rate (NPV-based)
+
+**Step 1**: Document new formula in `docs/rules_and_formulas.md`
+```markdown
+### ROI Calculation (NPV-Based)
+
+**Formula**:
+```
+ROI (years) = Number of years for NPV to equal investment cost
+NPV = Sum of (Annual Savings / (1 + discount_rate)^year)
+```
+
+**Parameters**:
+- Investment Cost: One-time cost (€)
+- Annual Savings: Yearly cost savings (€/year)
+- Discount Rate: 0.05 (5% default)
+```
+
+**Step 2**: Update RulesEngine
+```javascript
+calculateROI: (investmentCost, annualSavings, discountRate = 0.05) => {
+    if (annualSavings === 0) return Infinity;
+    
+    let npv = 0;
+    let years = 0;
+    
+    while (npv < investmentCost && years < 100) {
+        years++;
+        npv += annualSavings / Math.pow(1 + discountRate, years);
+    }
+    
+    return years;
+},
+```
+
+**Step 3**: Update all callers
+```javascript
+// Check all uses of calculateROI
+// grep "calculateROI" dashboard.html
+// Update to pass discount rate if needed
+const roi = RulesEngine.calculateROI(investmentCost, annualSavings, 0.05);
+```
+
+### Example 2: Add Equipment-Specific Calculation
+
+**Requirement**: Different formula for LED vs HVAC savings
+
+```javascript
+calculateEquipmentSavings: (presentItem, potentialItem, energyPrice) => {
+    /**
+     * Calculate savings with equipment-specific logic
+     * @returns {Object} { kWhSavings, costSavings, co2Savings }
+     */
+    const presentKwh = RulesEngine.calculateConsumption(
+        presentItem.qty,
+        presentItem.watts,
+        presentItem.hours
+    );
+    
+    const potentialKwh = RulesEngine.calculateConsumption(
+        potentialItem.qty,
+        potentialItem.watts,
+        potentialItem.hours
+    );
+    
+    const kWhSavings = presentKwh - potentialKwh;
+    
+    // Equipment-specific adjustments
+    let adjustedSavings = kWhSavings;
+    
+    if (potentialItem.category === 'LED') {
+        // LED: Account for longer lifespan (maintenance savings)
+        adjustedSavings *= 1.15; // 15% bonus
+    } else if (potentialItem.category === 'HVAC') {
+        // HVAC: Account for seasonal variation
+        const seasonalFactor = 0.85; // 15% reduction for off-season
+        adjustedSavings *= seasonalFactor;
+    }
+    
+    return {
+        kWhSavings: adjustedSavings,
+        costSavings: adjustedSavings * energyPrice,
+        co2Savings: (adjustedSavings * 0.141) / 1000 // tons CO2
+    };
+},
+```
+
+## Verification
+
+### Manual Calculation Test
+
+```javascript
+// Test in browser console
+const test = {
+    present: { qty: 10, watts: 100, hours: 2500 },
+    potential: { qty: 10, watts: 15, hours: 2500 }
+};
+
+// Expected: (10×100×2500 - 10×15×2500) / 1000 = 2125 kWh
+const presentKwh = RulesEngine.calculateConsumption(
+    test.present.qty, 
+    test.present.watts, 
+    test.present.hours
+);
+const potentialKwh = RulesEngine.calculateConsumption(
+    test.potential.qty, 
+    test.potential.watts, 
+    test.potential.hours
+);
+const savings = presentKwh - potentialKwh;
+
+console.log('Present:', presentKwh); // Should be 2500 kWh
+console.log('Potential:', potentialKwh); // Should be 375 kWh
+console.log('Savings:', savings); // Should be 2125 kWh
+```
+
+### Automated Test (future)
+
+```javascript
+// Create test file: tests/rulesengine.test.js
+describe('RulesEngine', () => {
+    test('calculates consumption correctly', () => {
+        const result = RulesEngine.calculateConsumption(10, 100, 2500);
+        expect(result).toBe(2500);
+    });
+    
+    test('calculates ROI correctly', () => {
+        const result = RulesEngine.calculateROI(10000, 2000);
+        expect(result).toBe(5); // 5 years
+    });
+});
+```
+
+## Common Pitfalls
+
+**❌ Don't**:
+- Modify formulas without updating documentation
+- Return formatted strings (use numbers)
+- Hardcode configuration values (use `config.energy_price`, `config.co2_factor`)
+- Use magic numbers (define constants)
+
+**✅ Do**:
+- Document formula in `docs/rules_and_formulas.md` first
+- Return raw numbers for flexibility
+- Use configuration from Settings
+- Add JSDoc comments
+- Test manually before committing
+
+## Configuration Values
+
+**Access from Settings**:
+```javascript
+// These are user-configurable
+const energyPrice = config.energy_price; // €/kWh
+const co2Factor = config.co2_factor;     // kgCO2/kWh
+
+// Always use these, never hardcode
+const costSavings = kWhSavings * energyPrice; // ✅ Correct
+const costSavings = kWhSavings * 0.15; // ❌ Wrong - hardcoded
+```
+
+**Country-Specific CO2 Factors**:
+```javascript
+// In Settings modal change handler
+const countryPresets = {
+    'Lithuania': { co2_factor: 0.141 },
+    'Estonia': { co2_factor: 0.705 },
+    'Latvia': { co2_factor: 0.101 },
+    // ... etc
+};
+```
+
+## Related Patterns
+
+- **Dashboard Feature**: For displaying calculated values → `@rules/patterns/dashboard-feature.mdc`
+- **API Endpoint**: If calculation needs backend data → `@rules/patterns/api-endpoint.mdc`
+- **Documentation**: Always update docs → `@rules/patterns/documentation.mdc`
+
+## Formula Checklist
+
+- [ ] Formula documented in `docs/rules_and_formulas.md`
+- [ ] Units clearly specified (kWh, €, kg CO2, etc.)
+- [ ] Example calculation included
+- [ ] Added to `RulesEngine` object with JSDoc
+- [ ] Returns number (not formatted string)
+- [ ] Uses configuration values (not hardcoded)
+- [ ] Manually tested with known values
+- [ ] All UI displays updated
+- [ ] Documentation updated

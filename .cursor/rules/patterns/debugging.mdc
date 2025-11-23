@@ -1,0 +1,412 @@
+---
+description: Systematic debugging protocol for diagnosing and fixing errors
+---
+
+# Pattern: Debugging & Error Resolution
+
+## When to Use
+
+- Dashboard displays errors (NaN, undefined, blank)
+- API requests failing (404, 500)
+- Calculations incorrect
+- Data not persisting
+- UI not responding to interactions
+
+## Debugging Tiers
+
+Follow this order for systematic investigation:
+
+### Tier 1: Browser DevTools Console
+**Priority**: First check for JavaScript errors
+
+**Steps**:
+1. Open DevTools (F12)
+2. Go to Console tab
+3. Look for red error messages
+4. Check for warnings (yellow)
+
+**Common Errors**:
+```
+TypeError: Cannot read property 'X' of undefined
+→ Object doesn't exist, check if data loaded
+
+ReferenceError: X is not defined
+→ Variable/function not declared, check spelling
+
+Uncaught SyntaxError: Unexpected token
+→ JSON parsing error, check API response format
+```
+
+### Tier 2: Network Tab
+**Priority**: Check if API calls succeeding
+
+**Steps**:
+1. Open DevTools → Network tab
+2. Filter by "Fetch/XHR"
+3. Check status codes (200 = success, 404 = not found, 500 = server error)
+4. Click failed request → Preview/Response tab
+
+**What to Check**:
+- Status code (should be 200)
+- Response format (should be valid JSON)
+- CORS errors (check origin headers)
+- Request payload (POST data correct?)
+
+### Tier 3: Server Logs
+**Priority**: Check Python backend errors
+
+**Steps**:
+```bash
+# In terminal where server.py is running
+# Look for:
+# - Python exceptions
+# - File not found errors
+# - JSON parsing errors
+```
+
+**Common Issues**:
+```
+FileNotFoundError: [Errno 2] No such file
+→ Missing JSON data file
+
+json.JSONDecodeError
+→ Corrupted JSON, check file syntax
+
+KeyError: 'field_name'
+→ Expected field missing in data
+```
+
+### Tier 4: Production Logs (VPS)
+**Priority**: For production issues only
+
+**Steps**:
+```bash
+ssh root@72.61.139.58
+
+# Check nginx error log
+tail -f /var/log/nginx/error.log
+
+# Check systemd service log
+journalctl -u energy-dashboard -f
+
+# Check Python output
+tail -f /var/log/energy-dashboard/output.log
+```
+
+## Common Issues & Solutions
+
+### Issue 1: "Metric shows NaN or undefined"
+
+**Symptoms**: Dashboard metric card shows "NaN" or "-"
+
+**Diagnosis**:
+```javascript
+// In browser console
+const data = await fetch(`${API_BASE_URL}/api/equipment`).then(r => r.json());
+console.log(data); // Check data structure
+
+// Test calculation
+const result = RulesEngine.calculateSomething(data);
+console.log(result); // Should be a number
+```
+
+**Common Causes**:
+1. API returned invalid data
+2. Calculation dividing by zero
+3. Missing required field in data
+4. Wrong data type (string instead of number)
+
+**Solution**:
+```javascript
+// Add validation
+const qty = parseInt(item.qty) || 0;  // Default to 0 if invalid
+const watts = parseFloat(item.watts) || 0;
+
+// Check for division by zero
+const roi = annualSavings === 0 ? Infinity : cost / annualSavings;
+
+// Validate before using
+if (!data || !Array.isArray(data.present)) {
+    console.error('Invalid equipment data');
+    return;
+}
+```
+
+### Issue 2: "Settings don't save"
+
+**Symptoms**: User changes settings, reloads page, changes lost
+
+**Diagnosis**:
+```javascript
+// Check if POST request sent
+// Network tab → Filter "save_config"
+// Check status (should be 200)
+
+// Check response
+// Should return saved data
+
+// Verify file updated
+// In server terminal, check config.json modification time
+```
+
+**Common Causes**:
+1. POST request not sent
+2. Server-side error saving file
+3. File permissions issue
+4. CORS blocking request
+
+**Solution**:
+```javascript
+// Add error handling
+async function saveSettings() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/save_config`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(config)
+        });
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        
+        console.log('Settings saved successfully');
+    } catch (error) {
+        console.error('Failed to save settings:', error);
+        alert('Failed to save settings. Check console for details.');
+    }
+}
+```
+
+### Issue 3: "Chart won't display"
+
+**Symptoms**: Historical data tab blank, no chart visible
+
+**Diagnosis**:
+```javascript
+// Check if Chart.js loaded
+console.log(typeof Chart); // Should be "function"
+
+// Check if canvas element exists
+const canvas = document.getElementById('hourlyChart');
+console.log(canvas); // Should not be null
+
+// Check if data loaded
+const chartData = await loadHistoricalData();
+console.log(chartData); // Should have data points
+```
+
+**Common Causes**:
+1. Chart.js CDN failed to load
+2. Canvas element ID wrong
+3. No data points to display
+4. Chart already exists (duplicate initialization)
+
+**Solution**:
+```javascript
+// Destroy old chart before creating new
+if (window.hourlyChartInstance) {
+    window.hourlyChartInstance.destroy();
+}
+
+// Check CDN loaded
+if (typeof Chart === 'undefined') {
+    console.error('Chart.js not loaded');
+    return;
+}
+
+// Validate data
+if (!data || data.length === 0) {
+    console.warn('No data to display');
+    canvas.parentElement.innerHTML = '<p>No data available</p>';
+    return;
+}
+```
+
+### Issue 4: "API returns 404"
+
+**Symptoms**: Network tab shows 404 Not Found for API request
+
+**Diagnosis**:
+```bash
+# Check endpoint exists in server.py
+grep "def handle_get_" server.py
+
+# Check route added
+grep "elif parsed_path.path ==" server.py
+
+# Test manually
+curl http://localhost:8001/api/endpoint
+```
+
+**Common Causes**:
+1. Typo in endpoint path
+2. Route not added to do_GET/do_POST
+3. Wrong HTTP method (GET vs POST)
+4. Server not running
+
+**Solution**:
+```python
+# Add missing route
+def do_GET(self):
+    parsed_path = urlparse(self.path)
+    
+    if parsed_path.path == '/api/missing_endpoint':
+        self.handle_get_missing_endpoint()
+    # ... existing routes
+
+# Verify handler exists
+def handle_get_missing_endpoint(self):
+    # Implementation
+    pass
+```
+
+### Issue 5: "CORS Error"
+
+**Symptoms**: "Access to fetch blocked by CORS policy"
+
+**Diagnosis**:
+```javascript
+// Check allowed origin in console error
+// Should match blog.ekopolimeras.shop
+
+// Check server CORS headers
+// Network tab → Headers → Response Headers
+// Look for: Access-Control-Allow-Origin
+```
+
+**Common Causes**:
+1. Wrong ALLOWED_ORIGIN in server.py
+2. Missing end_headers() call
+3. OPTIONS preflight not handled
+
+**Solution**:
+```python
+# In server.py or server-cors.py
+ALLOWED_ORIGIN = 'https://blog.ekopolimeras.shop'
+
+def end_headers(self):
+    self.send_header('Access-Control-Allow-Origin', ALLOWED_ORIGIN)
+    self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+    super().end_headers()
+
+def do_OPTIONS(self):
+    """Handle preflight requests"""
+    self.send_response(200)
+    self.end_headers()
+```
+
+## Debugging Workflow
+
+```mermaid
+flowchart TD
+    Start([Error Reported]) --> Console[Check Browser Console]
+    Console --> HasError{JavaScript<br/>Error?}
+    
+    HasError -->|Yes| FixJS[Fix JavaScript Error]
+    FixJS --> Test[Test Fix]
+    
+    HasError -->|No| Network[Check Network Tab]
+    Network --> APIFail{API Request<br/>Failed?}
+    
+    APIFail -->|Yes| CheckStatus{Status Code?}
+    CheckStatus -->|404| AddRoute[Add Missing Route]
+    CheckStatus -->|500| ServerLog[Check Server Logs]
+    CheckStatus -->|CORS| FixCORS[Fix CORS Headers]
+    
+    APIFail -->|No| Data[Check Data Structure]
+    Data --> ValidData{Data Valid?}
+    
+    ValidData -->|No| FixData[Fix Data Structure]
+    ValidData -->|Yes| Calc[Check Calculation]
+    
+    Calc --> FixCalc[Fix Formula]
+    
+    AddRoute --> Test
+    ServerLog --> FixPython[Fix Python Error]
+    FixPython --> Test
+    FixCORS --> Test
+    FixData --> Test
+    FixCalc --> Test
+    
+    Test --> Works{Issue<br/>Resolved?}
+    Works -->|Yes| Done([Bug Fixed])
+    Works -->|No| Console
+    
+    style Start fill:#e1f5ff
+    style Done fill:#d4edda
+    style HasError fill:#fff3cd
+    style APIFail fill:#fff3cd
+    style CheckStatus fill:#fff3cd
+    style ValidData fill:#fff3cd
+    style Works fill:#fff3cd
+```
+
+## Testing After Fix
+
+```javascript
+// Create reproducible test case
+function testBugFix() {
+    const testData = {
+        present: [{ qty: 10, watts: 100, hours: 2500 }],
+        potential: [{ qty: 10, watts: 15, hours: 2500 }]
+    };
+    
+    const result = calculateSavings(testData);
+    
+    console.assert(result === 2125, 'Savings calculation incorrect');
+    console.log('✅ Bug fix verified');
+}
+
+testBugFix();
+```
+
+## Prevention
+
+**Add Validation**:
+```javascript
+function validateEquipmentItem(item) {
+    const required = ['id', 'category', 'name', 'qty', 'watts', 'hours'];
+    
+    for (const field of required) {
+        if (!(field in item)) {
+            throw new Error(`Missing required field: ${field}`);
+        }
+    }
+    
+    if (item.qty < 0 || item.watts < 0 || item.hours < 0) {
+        throw new Error('Negative values not allowed');
+    }
+    
+    return true;
+}
+```
+
+**Add Error Boundaries**:
+```javascript
+async function safeLoadData() {
+    try {
+        const data = await fetch(`${API_BASE_URL}/api/equipment`).then(r => r.json());
+        data.present.forEach(validateEquipmentItem);
+        return data;
+    } catch (error) {
+        console.error('Data loading failed:', error);
+        // Return sensible default
+        return { present: [], potential: [] };
+    }
+}
+```
+
+## Documentation
+
+After fixing bug:
+1. Update `docs/feature_roadmap.md` if behavior changed
+2. Add comment in code explaining the fix
+3. Create GitHub issue if bug might recur
+
+## Related Patterns
+
+- **Dashboard Feature**: For UI fixes → `@rules/patterns/dashboard-feature.mdc`
+- **Rules Engine**: For calculation fixes → `@rules/patterns/rules-engine.mdc`
+- **API Endpoint**: For backend fixes → `@rules/patterns/api-endpoint.mdc`
