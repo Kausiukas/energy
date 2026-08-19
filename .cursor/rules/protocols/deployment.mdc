@@ -1,0 +1,473 @@
+---
+description: Detailed deployment procedures for VPS production environment
+---
+
+# Protocol: Deployment to Production
+
+## Overview
+
+**Production Environment**:
+- **VPS**: `72.61.139.58`
+- **API Domain**: `energy.ekopolimeras.shop`
+- **Frontend**: `https://blog.ekopolimeras.shop/energy-dashboard`
+- **Backend**: Python server-cors.py (port 8001)
+- **Web Server**: Nginx (reverse proxy)
+- **SSL**: Let's Encrypt (Certbot)
+
+## Pre-Deployment Prerequisites
+
+**Access Verified**:
+- [ ] SSH key configured: `ssh root@72.61.139.58`
+- [ ] GitHub access: Can pull from `github.com/Kausiukas/energy`
+- [ ] DNS configured: `energy.ekopolimeras.shop` → `72.61.139.58`
+
+**Testing Complete**:
+- [ ] Local testing passed (see `@rules/protocols/testing.mdc`)
+- [ ] All features verified
+- [ ] Documentation updated
+- [ ] Code committed and pushed to GitHub
+
+## Deployment Procedures
+
+### Procedure 1: Standard Deployment
+
+**Use when**: Deploying features, bug fixes, routine updates
+
+**Steps**:
+
+```bash
+# 1. SSH to VPS
+ssh root@72.61.139.58
+
+# 2. Navigate to project
+cd /var/www/energy-dashboard
+
+# 3. Create backup
+tar -czf ../backups/backup-$(date +%Y%m%d-%H%M%S).tar.gz .
+
+# 4. Check current status
+git status
+git log -1  # See current commit
+
+# 5. Pull latest code
+git fetch origin
+git diff HEAD..origin/main  # Preview changes
+git pull origin main
+
+# 6. Restart service
+systemctl restart energy-dashboard
+
+# 7. Verify service running
+systemctl status energy-dashboard
+# Should show: "active (running)"
+
+# 8. Test API
+curl -f https://energy.ekopolimeras.shop/api/equipment
+# Should return JSON
+
+# 9. Check logs for errors
+journalctl -u energy-dashboard -n 50 --no-pager
+# Look for errors
+
+# 10. Monitor for 5 minutes
+journalctl -u energy-dashboard -f
+# Ctrl+C to stop
+```
+
+**Verification**:
+```
+1. Open: https://blog.ekopolimeras.shop/energy-dashboard
+2. Check: All features work
+3. Check: Console clean (F12)
+4. Check: Data persists
+5. Monitor: Logs for 1 hour
+```
+
+### Procedure 2: Hotfix Deployment
+
+**Use when**: Critical bug needs immediate fix
+
+**Steps**:
+
+```bash
+# 1. Fix locally and test thoroughly
+# 2. Commit with "hotfix:" prefix
+git commit -m "hotfix: fix critical calculation error"
+git push origin main
+
+# 3. Deploy immediately (skip extended testing)
+ssh root@72.61.139.58
+cd /var/www/energy-dashboard
+
+# Quick backup
+tar -czf ../backups/hotfix-$(date +%s).tar.gz .
+
+# Pull and restart
+git pull origin main
+systemctl restart energy-dashboard
+
+# Immediate verification
+curl https://energy.ekopolimeras.shop/api/equipment
+systemctl status energy-dashboard
+
+# 4. Monitor closely for 30 minutes
+journalctl -u energy-dashboard -f
+```
+
+**Rollback if fails**:
+```bash
+tar -xzf ../backups/hotfix-*.tar.gz
+systemctl restart energy-dashboard
+```
+
+### Procedure 3: Configuration-Only Update
+
+**Use when**: Changing settings, no code changes
+
+**Steps**:
+
+```bash
+ssh root@72.61.139.58
+cd /var/www/energy-dashboard
+
+# Backup current config
+cp config.json config.json.backup
+
+# Edit configuration
+nano config.json
+
+# Restart to apply
+systemctl restart energy-dashboard
+
+# Verify
+curl https://energy.ekopolimeras.shop/api/config
+```
+
+### Procedure 4: Database/Data Update
+
+**Use when**: Updating JSON data files
+
+**Steps**:
+
+```bash
+ssh root@72.61.139.58
+cd /var/www/energy-dashboard
+
+# Backup data
+cp equipment.json equipment.json.backup
+
+# Update data (manual edit or upload new file)
+nano equipment.json
+# OR
+scp equipment.json root@72.61.139.58:/var/www/energy-dashboard/
+
+# No restart needed (server reads file on each request)
+
+# Verify
+curl https://energy.ekopolimeras.shop/api/equipment
+```
+
+### Procedure 5: Infrastructure Update
+
+**Use when**: Updating nginx, systemd, SSL
+
+**Steps**:
+
+```bash
+ssh root@72.61.139.58
+
+# Backup nginx config
+cp /etc/nginx/sites-available/energy-api /etc/nginx/sites-available/energy-api.backup
+
+# Edit nginx config
+nano /etc/nginx/sites-available/energy-api
+
+# Test config
+nginx -t
+
+# Reload nginx
+systemctl reload nginx
+
+# Verify
+curl -I https://energy.ekopolimeras.shop
+```
+
+## Rollback Procedures
+
+### Rollback Code Changes
+
+```bash
+ssh root@72.61.139.58
+cd /var/www/energy-dashboard
+
+# Option 1: Restore from backup
+tar -xzf ../backups/backup-[timestamp].tar.gz
+systemctl restart energy-dashboard
+
+# Option 2: Git revert to previous commit
+git log --oneline -5  # Find good commit
+git reset --hard [commit-hash]
+systemctl restart energy-dashboard
+
+# Option 3: Git revert specific commit
+git revert [bad-commit-hash]
+systemctl restart energy-dashboard
+```
+
+### Rollback Configuration
+
+```bash
+# Restore config backup
+cp config.json.backup config.json
+systemctl restart energy-dashboard
+```
+
+### Rollback nginx Changes
+
+```bash
+# Restore nginx backup
+cp /etc/nginx/sites-available/energy-api.backup /etc/nginx/sites-available/energy-api
+nginx -t
+systemctl reload nginx
+```
+
+## Health Checks
+
+### API Health Check
+
+```bash
+# Basic check
+curl -f https://energy.ekopolimeras.shop/api/equipment
+
+# Detailed check with timing
+time curl -s https://energy.ekopolimeras.shop/api/equipment > /dev/null
+
+# Should be < 500ms
+```
+
+### Service Health Check
+
+```bash
+# Service status
+systemctl status energy-dashboard
+
+# Should show:
+# Active: active (running) since ...
+# Process: ... (running)
+```
+
+### Log Check
+
+```bash
+# Check for errors in last hour
+journalctl -u energy-dashboard --since "1 hour ago" | grep -i error
+
+# Check nginx errors
+tail -50 /var/log/nginx/error.log
+```
+
+### Frontend Health Check
+
+```
+1. Open: https://blog.ekopolimeras.shop/energy-dashboard
+2. Check: Page loads (HTTPS, padlock visible)
+3. Check: Metrics display
+4. Check: No console errors (F12)
+5. Check: API calls go to energy.ekopolimeras.shop
+```
+
+## Monitoring
+
+### Real-Time Log Monitoring
+
+```bash
+# Follow service logs
+journalctl -u energy-dashboard -f
+
+# Follow nginx access logs
+tail -f /var/log/nginx/energy-api-access.log
+
+# Follow nginx error logs
+tail -f /var/log/nginx/error.log
+```
+
+### Performance Monitoring
+
+```bash
+# API response time
+time curl -s https://energy.ekopolimeras.shop/api/equipment > /dev/null
+
+# Server resource usage
+htop  # or top
+
+# Disk usage
+df -h
+
+# Memory usage
+free -h
+```
+
+### Error Rate Monitoring
+
+```bash
+# Count errors in last hour
+journalctl -u energy-dashboard --since "1 hour ago" | grep -c ERROR
+
+# Count 500 errors in nginx
+grep " 500 " /var/log/nginx/energy-api-access.log | wc -l
+```
+
+## Deployment Schedule
+
+**Recommended Windows**:
+- **Features**: Friday 2-4 PM (low traffic)
+- **Hotfixes**: Immediate (any time)
+- **Infrastructure**: Sunday 2-4 AM (minimal traffic)
+- **Data updates**: Any time (no restart needed)
+
+**Avoid**:
+- Monday mornings (high usage)
+- End of month (reporting period)
+- During demos/presentations
+
+## Security Checklist
+
+Post-deployment security verification:
+
+```bash
+# 1. HTTPS working
+curl -I https://energy.ekopolimeras.shop | grep "HTTP/2 200"
+
+# 2. HSTS header present
+curl -I https://energy.ekopolimeras.shop | grep "Strict-Transport-Security"
+
+# 3. CORS restricted
+curl -H "Origin: https://malicious.com" \
+  https://energy.ekopolimeras.shop/api/equipment | \
+  grep -v "Access-Control-Allow-Origin: https://malicious.com"
+
+# 4. Firewall active
+ufw status | grep "Status: active"
+
+# 5. Only required ports open
+ufw status | grep "80/tcp\|443/tcp\|22/tcp"
+```
+
+## Troubleshooting
+
+### Issue: 502 Bad Gateway
+
+**Diagnosis**:
+```bash
+systemctl status energy-dashboard
+journalctl -u energy-dashboard -n 50
+```
+
+**Solution**:
+```bash
+# If service stopped
+systemctl start energy-dashboard
+
+# If service crashed
+journalctl -u energy-dashboard -n 100  # Find error
+# Fix error, then restart
+systemctl restart energy-dashboard
+```
+
+### Issue: Changes Not Visible
+
+**Diagnosis**:
+```bash
+cd /var/www/energy-dashboard
+git log -1  # Check latest commit
+```
+
+**Solution**:
+```bash
+# Pull again
+git fetch origin
+git pull origin main
+
+# Hard reset if needed
+git fetch origin
+git reset --hard origin/main
+
+# Restart
+systemctl restart energy-dashboard
+```
+
+### Issue: CORS Errors
+
+**Diagnosis**:
+```bash
+# Check ALLOWED_ORIGIN
+grep ALLOWED_ORIGIN /var/www/energy-dashboard/server-cors.py
+```
+
+**Solution**:
+```bash
+nano /var/www/energy-dashboard/server-cors.py
+# Set: ALLOWED_ORIGIN = 'https://blog.ekopolimeras.shop'
+
+systemctl restart energy-dashboard
+```
+
+### Issue: SSL Certificate Expired
+
+**Diagnosis**:
+```bash
+certbot certificates
+```
+
+**Solution**:
+```bash
+certbot renew --force-renewal
+systemctl reload nginx
+```
+
+## Deployment Checklist
+
+**Pre-Deployment**:
+- [ ] Code tested locally
+- [ ] All tests passed
+- [ ] Documentation updated
+- [ ] Backup plan ready
+- [ ] Rollback tested
+- [ ] Team notified (if multi-user)
+
+**During Deployment**:
+- [ ] Backup created
+- [ ] Code pulled successfully
+- [ ] Service restarted
+- [ ] No errors in logs
+- [ ] Health checks passed
+
+**Post-Deployment**:
+- [ ] Frontend accessible
+- [ ] API responding
+- [ ] Console clean
+- [ ] Data persists
+- [ ] Performance acceptable
+- [ ] Logs monitored (1 hour)
+- [ ] Success notification sent
+
+## Emergency Contacts
+
+**If deployment fails badly**:
+
+1. **Immediate**: Rollback to last backup
+2. **Monitor**: Check if rollback successful
+3. **Investigate**: Review logs for root cause
+4. **Document**: Create GitHub issue with details
+5. **Fix**: Address root cause before retry
+
+**Escalation Path**:
+- Issue tracking: GitHub Issues
+- Critical alerts: Email/Slack (configured in future)
+- Status page: (future: status.ekopolimeras.shop)
+
+## Related Patterns
+
+- **Testing**: Pre-deployment validation → `@rules/protocols/testing.mdc`
+- **Debugging**: If deployment fails → `@rules/patterns/debugging.mdc`
+- **GitHub**: Commit before deploy → `@rules/protocols/github-workflow.mdc`

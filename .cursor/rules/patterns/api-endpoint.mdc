@@ -1,0 +1,434 @@
+---
+description: Pattern for adding or modifying API endpoints in server.py
+---
+
+# Pattern: API Endpoint Development
+
+## When to Use
+
+- Adding new `/api/*` routes
+- Modifying existing endpoint responses
+- Changing JSON data structure
+- Adding new data persistence
+
+## server.py Structure
+
+```python
+class CustomHandler(SimpleHTTPRequestHandler):
+    """Custom HTTP handler with API endpoints and CORS"""
+    
+    def do_GET(self):
+        """Handle GET requests"""
+        parsed_path = urlparse(self.path)
+        
+        if parsed_path.path == '/api/equipment':
+            self.handle_get_equipment()
+        elif parsed_path.path == '/api/config':
+            self.handle_get_config()
+        # Add new GET endpoints here
+        
+    def do_POST(self):
+        """Handle POST requests"""
+        parsed_path = urlparse(self.path)
+        content_length = int(self.headers['Content-Length'])
+        body = self.rfile.read(content_length)
+        
+        if parsed_path.path == '/api/save_equipment':
+            self.handle_save_equipment(body)
+        # Add new POST endpoints here
+```
+
+## Approach
+
+### Step 1: Define Endpoint Behavior
+
+**Questions to Answer**:
+- What data does it return/accept?
+- What JSON file does it read/write?
+- Does it need validation?
+- What's the response format?
+
+### Step 2: Create Handler Method
+
+**Template**:
+```python
+def handle_get_something(self):
+    """Get something data"""
+    try:
+        # 1. Load data
+        with open(SOMETHING_FILE, 'r') as f:
+            data = json.load(f)
+        
+        # 2. Process if needed
+        processed_data = self.process_data(data)
+        
+        # 3. Send response
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()  # CORS headers added automatically
+        self.wfile.write(json.dumps(processed_data).encode())
+        
+    except Exception as e:
+        self.send_error(500, f"Error loading data: {str(e)}")
+```
+
+### Step 3: Add Route
+
+```python
+def do_GET(self):
+    parsed_path = urlparse(self.path)
+    
+    # ... existing routes ...
+    
+    elif parsed_path.path == '/api/something':
+        self.handle_get_something()
+    
+    else:
+        super().do_GET()  # Fallback to file serving
+```
+
+### Step 4: Update Frontend
+
+```javascript
+// In dashboard.html
+async function loadSomething() {
+    const response = await fetch(`${API_BASE_URL}/api/something`);
+    if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const data = await response.json();
+    return data;
+}
+```
+
+## Examples
+
+### Example 1: Add GET Endpoint for Reports
+
+**Requirement**: `/api/reports` returns list of generated reports
+
+**Implementation**:
+
+```python
+REPORTS_FILE = 'reports.json'
+
+def handle_get_reports(self):
+    """Get list of reports"""
+    try:
+        if not os.path.exists(REPORTS_FILE):
+            # Return empty list if file doesn't exist
+            reports = []
+        else:
+            with open(REPORTS_FILE, 'r') as f:
+                reports = json.load(f)
+        
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(reports).encode())
+        
+    except Exception as e:
+        self.send_error(500, f"Error loading reports: {str(e)}")
+
+# Add to do_GET
+elif parsed_path.path == '/api/reports':
+    self.handle_get_reports()
+```
+
+**Frontend**:
+```javascript
+async function loadReports() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/reports`);
+        const reports = await response.json();
+        displayReports(reports);
+    } catch (error) {
+        console.error('Failed to load reports:', error);
+    }
+}
+```
+
+### Example 2: Add POST Endpoint to Generate Report
+
+**Requirement**: `/api/generate_report` creates new report
+
+**Implementation**:
+
+```python
+def handle_generate_report(self, body):
+    """Generate new report from equipment data"""
+    try:
+        # 1. Parse request body
+        request_data = json.loads(body)
+        report_type = request_data.get('type', 'summary')
+        
+        # 2. Load equipment data
+        with open(EQUIPMENT_FILE, 'r') as f:
+            equipment = json.load(f)
+        
+        # 3. Generate report
+        report = {
+            'id': str(uuid.uuid4()),
+            'type': report_type,
+            'created_at': datetime.now().isoformat(),
+            'data': self.calculate_report_metrics(equipment)
+        }
+        
+        # 4. Save to reports file
+        reports = []
+        if os.path.exists(REPORTS_FILE):
+            with open(REPORTS_FILE, 'r') as f:
+                reports = json.load(f)
+        
+        reports.append(report)
+        
+        with open(REPORTS_FILE, 'w') as f:
+            json.dump(reports, f, indent=2)
+        
+        # 5. Send response
+        self.send_response(201)  # Created
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(report).encode())
+        
+    except Exception as e:
+        self.send_error(500, f"Error generating report: {str(e)}")
+
+def calculate_report_metrics(self, equipment):
+    """Calculate metrics for report"""
+    # ... calculation logic ...
+    return metrics
+
+# Add to do_POST
+elif parsed_path.path == '/api/generate_report':
+    self.handle_generate_report(body)
+```
+
+**Frontend**:
+```javascript
+async function generateReport(reportType) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/generate_report`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ type: reportType })
+        });
+        
+        const report = await response.json();
+        console.log('Report generated:', report.id);
+        loadReports(); // Refresh report list
+        
+    } catch (error) {
+        console.error('Failed to generate report:', error);
+    }
+}
+```
+
+### Example 3: Add Custom Query Parameters
+
+**Requirement**: `/api/equipment?category=LED` filters by category
+
+**Implementation**:
+
+```python
+def handle_get_equipment(self):
+    """Get equipment data, optionally filtered by category"""
+    try:
+        # Parse query parameters
+        parsed_path = urlparse(self.path)
+        query_params = parse_qs(parsed_path.query)
+        category_filter = query_params.get('category', [None])[0]
+        
+        # Load data
+        with open(EQUIPMENT_FILE, 'r') as f:
+            data = json.load(f)
+        
+        # Apply filter if provided
+        if category_filter:
+            data['present'] = [
+                item for item in data['present'] 
+                if item.get('category') == category_filter
+            ]
+            data['potential'] = [
+                item for item in data['potential'] 
+                if item.get('category') == category_filter
+            ]
+        
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(data).encode())
+        
+    except Exception as e:
+        self.send_error(500, f"Error loading equipment: {str(e)}")
+```
+
+**Frontend**:
+```javascript
+async function loadEquipmentByCategory(category) {
+    const url = category 
+        ? `${API_BASE_URL}/api/equipment?category=${encodeURIComponent(category)}`
+        : `${API_BASE_URL}/api/equipment`;
+    
+    const response = await fetch(url);
+    return await response.json();
+}
+```
+
+## Security Checklist
+
+### Input Validation
+
+```python
+def validate_equipment_data(self, data):
+    """Validate equipment data before saving"""
+    required_fields = ['id', 'category', 'location', 'name', 'qty', 'watts', 'hours']
+    
+    for item in data.get('present', []) + data.get('potential', []):
+        # Check required fields
+        for field in required_fields:
+            if field not in item:
+                raise ValueError(f"Missing required field: {field}")
+        
+        # Validate types
+        if not isinstance(item['qty'], (int, float)) or item['qty'] < 0:
+            raise ValueError(f"Invalid quantity: {item['qty']}")
+        
+        if not isinstance(item['watts'], (int, float)) or item['watts'] < 0:
+            raise ValueError(f"Invalid watts: {item['watts']}")
+    
+    return True
+```
+
+### CORS Headers
+
+**Already Configured** in `end_headers()`:
+```python
+def end_headers(self):
+    """Add CORS headers to all responses"""
+    self.send_header('Access-Control-Allow-Origin', ALLOWED_ORIGIN)
+    self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+    super().end_headers()
+```
+
+**For Production** (`server-cors.py`):
+```python
+ALLOWED_ORIGIN = 'https://blog.ekopolimeras.shop'  # Never use '*'
+```
+
+### File Path Sanitization
+
+```python
+def safe_file_path(self, filename):
+    """Ensure file path is safe"""
+    # Remove directory traversal attempts
+    filename = os.path.basename(filename)
+    
+    # Only allow specific files
+    allowed_files = ['equipment.json', 'config.json', 'reports.json']
+    if filename not in allowed_files:
+        raise ValueError(f"Access to {filename} not allowed")
+    
+    return filename
+```
+
+## Error Handling
+
+```python
+def handle_api_request(self):
+    """Template with comprehensive error handling"""
+    try:
+        # Business logic here
+        result = self.process_data()
+        
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(result).encode())
+        
+    except FileNotFoundError:
+        self.send_error(404, "Data file not found")
+    except json.JSONDecodeError:
+        self.send_error(400, "Invalid JSON data")
+    except ValueError as e:
+        self.send_error(400, str(e))  # Validation errors
+    except Exception as e:
+        logging.error(f"Unexpected error: {str(e)}")
+        self.send_error(500, "Internal server error")
+```
+
+## Testing
+
+### Manual Testing with curl
+
+```bash
+# Test GET endpoint
+curl http://localhost:8001/api/equipment
+
+# Test POST endpoint
+curl -X POST http://localhost:8001/api/generate_report \
+  -H "Content-Type: application/json" \
+  -d '{"type": "summary"}'
+
+# Test with query parameters
+curl "http://localhost:8001/api/equipment?category=LED"
+```
+
+### Browser Testing
+
+```javascript
+// In browser console
+fetch('http://localhost:8001/api/equipment')
+  .then(r => r.json())
+  .then(data => console.log(data));
+```
+
+## Common Pitfalls
+
+**❌ Don't**:
+- Forget to add CORS headers (use `end_headers()`)
+- Hardcode file paths (use constants)
+- Miss error handling
+- Return HTML when JSON expected
+- Forget to validate input
+
+**✅ Do**:
+- Always validate input data
+- Use try-except blocks
+- Return proper HTTP status codes (200, 201, 400, 404, 500)
+- Log errors for debugging
+- Test with curl before frontend integration
+
+## HTTP Status Codes
+
+```python
+200 # OK - successful GET
+201 # Created - successful POST creating resource
+204 # No Content - successful DELETE
+400 # Bad Request - validation error
+404 # Not Found - resource doesn't exist
+500 # Internal Server Error - unexpected error
+```
+
+## Related Patterns
+
+- **Dashboard Feature**: For consuming API  data → `@rules/patterns/dashboard-feature.mdc`
+- **Rules Engine**: If endpoint returns calculated data → `@rules/patterns/rules-engine.mdc`
+- **Debugging**: For API errors → `@rules/patterns/debugging.mdc`
+
+## Checklist
+
+Before deploying new endpoint:
+
+- [ ] Handler method created with error handling
+- [ ] Route added to `do_GET` or `do_POST`
+- [ ] Input validation implemented
+- [ ] CORS headers verified (use `end_headers()`)
+- [ ] Tested with `curl`
+- [ ] Frontend integration tested
+- [ ] Error scenarios tested (404, 500)
+- [ ] Documentation updated
+- [ ] Security reviewed (input validation, file paths)

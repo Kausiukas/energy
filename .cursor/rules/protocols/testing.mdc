@@ -1,0 +1,474 @@
+---
+description: Testing strategy and procedures for local and production validation
+---
+
+# Protocol: Testing Strategy
+
+## Testing Pyramid
+
+```
+        ┌─────────────┐
+        │   Manual    │  ← User acceptance
+        │   Testing   │
+        ├─────────────┤
+        │  Integration│  ← API + Frontend
+        │   Testing   │
+        ├─────────────┤
+        │    Unit     │  ← Individual functions
+        │   Testing   │  (future: automated)
+        └─────────────┘
+```
+
+**Current State**: Primarily manual testing  
+**Future State**: Automated unit + integration tests
+
+## Local Testing Checklist
+
+### Before Every Commit
+
+**1. Server Health**
+```bash
+# Start server
+python server.py
+
+# Should see:
+# "Serving HTTP on :: port 8001"
+# "Server running at http://localhost:8001"
+
+# No errors in terminal
+```
+
+**2. API Endpoints**
+```bash
+# Test all endpoints
+curl http://localhost:8001/api/equipment
+curl http://localhost:8001/api/config
+curl http://localhost:8001/api/actual_data
+curl http://localhost:8001/api/detailed_data
+curl http://localhost:8001/api/projections
+
+# All should return valid JSON (not 404)
+```
+
+**3. Dashboard Load**
+```
+Navigate to: http://localhost:8001/dashboard.html
+
+Visual Check:
+- [ ] Page loads (no blank screen)
+- [ ] No "404 Not Found" errors
+- [ ] Tailwind CSS loaded (styled, not plain HTML)
+- [ ] No JavaScript errors in console (F12 → Console)
+```
+
+**4. Core Features**
+```
+Plan Tab:
+- [ ] All 7 metrics display (not NaN or -)
+- [ ] Equipment table populated
+- [ ] Color coding works (green/red for savings)
+- [ ] Settings modal opens
+- [ ] Country dropdown works
+- [ ] Changing settings updates calculations
+
+History Tab:
+- [ ] Charts render (not blank)
+- [ ] Granularity buttons work (Monthly/Weekly/Daily/Hourly)
+- [ ] Data populates
+
+Equipment Manager Tab:
+- [ ] Table shows current/potential equipment
+- [ ] Add Equipment button works
+- [ ] Can edit equipment
+- [ ] Can delete equipment
+- [ ] Changes persist after save
+```
+
+**5. Browser Console Clean**
+```
+F12 → Console tab
+- [ ] No red errors
+- [ ] No yellow warnings (or only expected ones)
+- [ ] No network errors (Failed to load resource)
+```
+
+**6. Mobile Responsive** (if UI changed)
+```
+F12 → Toggle device toolbar (Ctrl+Shift+M)
+Test:
+- [ ] 375x667 (iPhone SE)
+- [ ] 768x1024 (iPad)
+- [ ] 1920x1080 (Desktop)
+
+Check:
+- [ ] No horizontal scroll
+- [ ] Text readable
+- [ ] Buttons accessible
+- [ ] Tables don't overflow
+```
+
+## Calculation Verification
+
+### Manual Test Cases
+
+**Test Case 1: Basic Consumption**
+```javascript
+// In browser console
+const test = RulesEngine.calculateConsumption(10, 100, 2500);
+console.assert(test === 2500, 'Consumption calculation failed');
+// Expected: 10 × 100 × 2500 / 1000 = 2500 kWh
+```
+
+**Test Case 2: Savings Calculation**
+```javascript
+const savings = RulesEngine.calculateSavings(5000, 2500);
+console.assert(savings === 2500, 'Savings calculation failed');
+// Expected: 5000 - 2500 = 2500 kWh
+```
+
+**Test Case 3: ROI Calculation**
+```javascript
+const roi = RulesEngine.calculateROI(10000, 2000);
+console.assert(roi === 5, 'ROI calculation failed');
+// Expected: 10000 / 2000 = 5 years
+```
+
+**Test Case 4: Edge Cases**
+```javascript
+// Division by zero
+const roiZero = RulesEngine.calculateROI(10000, 0);
+console.assert(roiZero === Infinity, 'ROI division by zero failed');
+
+// Negative savings
+const negativeSavings = RulesEngine.calculateSavings(1000, 2000);
+console.assert(negativeSavings === -1000, 'Negative savings failed');
+```
+
+### Formula Cross-Check
+
+**Reference**: `docs/rules_and_formulas.md`
+
+For each formula:
+1. Read formula from docs
+2. Test with known values
+3. Manually calculate expected result
+4. Verify code returns same result
+
+**Example**:
+```
+Formula: Annual kWh = Qty × Watts × Hours / 1000
+
+Test Values:
+- Qty = 20
+- Watts = 60
+- Hours = 3000
+
+Manual Calculation:
+= 20 × 60 × 3000 / 1000
+= 3,600,000 / 1000
+= 3,600 kWh
+
+Code Test:
+const result = RulesEngine.calculateConsumption(20, 60, 3000);
+console.assert(result === 3600);
+```
+
+## Data Persistence Testing
+
+**Test Scenario**: Settings Persistence
+
+```
+1. Open Settings modal
+2. Change energy price: 0.15 → 0.20
+3. Change CO2 factor: 0.141 → 0.200
+4. Click "Save Settings"
+5. Reload page (Ctrl+R)
+6. Open Settings modal
+7. Verify: Energy price = 0.20 ✓
+8. Verify: CO2 factor = 0.200 ✓
+```
+
+**Test Scenario**: Equipment Persistence
+
+```
+1. Go to Equipment Manager tab
+2. Click "Add Equipment"
+3. Fill: Category=LED, Name=Office Lights, Qty=10, Watts=15, Hours=2500
+4. Click Save
+5. Reload page
+6. Go to Equipment Manager tab
+7. Verify: New equipment appears in table ✓
+```
+
+## Integration Testing
+
+**Frontend + Backend Integration**:
+
+```bash
+# 1. Start fresh
+rm *.json  # Clear data (backup first!)
+python server.py
+
+# 2. Load dashboard
+# Open: http://localhost:8001/dashboard.html
+
+# 3. Test full workflow
+# - Add equipment
+# - Modify settings
+# - View historical data
+# - Generate calculations
+
+# 4. Verify all API calls succeed
+# F12 → Network → Check all requests = 200
+```
+
+## Pre-Deployment Testing
+
+**Before deploying to VPS**:
+
+**1. Local Production Simulation**
+```bash
+# Use production server file
+python server-cors.py
+
+# Update dashboard to use "production" URL
+# Temporarily set API_BASE_URL = 'http://localhost:8001'
+
+# Test CORS headers
+curl -H "Origin: https://blog.ekopolimeras.shop" \
+  http://localhost:8001/api/equipment
+
+# Should include: Access-Control-Allow-Origin header
+```
+
+**2. Cross-Browser Testing**
+```
+Test in:
+- [ ] Chrome/Edge (Chromium)
+- [ ] Firefox
+- [ ] Safari (if on Mac)
+
+Check:
+- [ ] All features work identically
+- [ ] No browser-specific errors
+- [ ] Console clean in all browsers
+```
+
+**3. Performance Testing**
+```bash
+# Measure API response time
+time curl -s http://localhost:8001/api/equipment > /dev/null
+
+# Should be < 200ms
+```
+
+**4. Load Testing** (future)
+```bash
+# Use Apache Bench (ab) or similar
+ab -n 100 -c 10 http://localhost:8001/api/equipment
+
+# Check:
+# - No failed requests
+# - Average response time < 500ms
+# - Server doesn't crash
+```
+
+## Post-Deployment Testing
+
+**Production Smoke Test**:
+
+```
+1. Navigate to: https://blog.ekopolimeras.shop/energy-dashboard
+
+2. Visual Check:
+   - [ ] Page loads
+   - [ ] HTTPS (padlock icon)
+   - [ ] No mixed content warnings
+
+3. Functional Check:
+   - [ ] Metrics display
+   - [ ] Equipment table loads
+   - [ ] Settings work
+   - [ ] Charts render
+
+4. Console Check (F12):
+   - [ ] No errors
+   - [ ] API calls to energy.ekopolimeras.shop (not localhost)
+
+5. Persistence Check:
+   - [ ] Make change
+   - [ ] Reload
+   - [ ] Change persists
+```
+
+**API Health Check**:
+```bash
+# From any machine
+curl https://energy.ekopolimeras.shop/api/equipment
+
+# Should return JSON, not error page
+```
+
+## Regression Testing
+
+**When to run**: After any bug fix
+
+**Checklist**:
+```
+Test the fix:
+- [ ] Bug is actually fixed
+- [ ] Fix works in all scenarios
+- [ ] Edge cases handled
+
+Test related features:
+- [ ] Related calculations still work
+- [ ] No new bugs introduced
+- [ ] All tabs still functional
+
+Test entire flow:
+- [ ] Full user workflow works end-to-end
+- [ ] Data persists correctly
+- [ ] Settings apply properly
+```
+
+## Automated Testing (Future)
+
+**Unit Tests** (to be created):
+
+```javascript
+// tests/rules-engine.test.js
+describe('RulesEngine', () => {
+    describe('calculateConsumption', () => {
+        it('calculates basic consumption correctly', () => {
+            const result = RulesEngine.calculateConsumption(10, 100, 2500);
+            expect(result).toBe(2500);
+        });
+        
+        it('handles zero values', () => {
+            const result = RulesEngine.calculateConsumption(0, 100, 2500);
+            expect(result).toBe(0);
+        });
+        
+        it('handles decimal values', () => {
+            const result = RulesEngine.calculateConsumption(5.5, 100, 2500);
+            expect(result).toBe(1375);
+        });
+    });
+    
+    describe('calculateROI', () => {
+        it('calculates ROI correctly', () => {
+            const result = RulesEngine.calculateROI(10000, 2000);
+            expect(result).toBe(5);
+        });
+        
+        it('returns Infinity for zero savings', () => {
+            const result = RulesEngine.calculateROI(10000, 0);
+            expect(result).toBe(Infinity);
+        });
+    });
+});
+```
+
+**Integration Tests** (to be created):
+
+```javascript
+// tests/api.test.js
+describe('API Endpoints', () => {
+    it('GET /api/equipment returns valid JSON', async () => {
+        const response = await fetch('http://localhost:8001/api/equipment');
+        const data = await response.json();
+        
+        expect(response.status).toBe(200);
+        expect(data).toHaveProperty('present');
+        expect(data).toHaveProperty('potential');
+        expect(Array.isArray(data.present)).toBe(true);
+    });
+    
+    it('POST /api/save_config persists data', async () => {
+        const newConfig = { energy_price: 0.20, co2_factor: 0.200 };
+        
+        await fetch('http://localhost:8001/api/save_config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newConfig)
+        });
+        
+        const response = await fetch('http://localhost:8001/api/config');
+        const data = await response.json();
+        
+        expect(data.energy_price).toBe(0.20);
+        expect(data.co2_factor).toBe(0.200);
+    });
+});
+```
+
+**Run Tests**:
+```bash
+# Future: automated test suite
+npm test
+
+# Or with coverage
+npm test -- --coverage
+```
+
+## Test Data
+
+**Create test fixtures**:
+
+```json
+// tests/fixtures/test-equipment.json
+{
+    "present": [
+        {
+            "id": "test-1",
+            "category": "LED",
+            "location": "Test Area",
+            "name": "Test Light",
+            "qty": 10,
+            "watts": 100,
+            "hours": 2500
+        }
+    ],
+    "potential": [
+        {
+            "id": "test-1",
+            "category": "LED",
+            "location": "Test Area",
+            "name": "New Test Light",
+            "qty": 10,
+            "watts": 15,
+            "hours": 2500,
+            "price": 20
+        }
+    ]
+}
+```
+
+## Testing Checklist
+
+**Quick Pre-Commit Test** (2-3 minutes):
+- [ ] Server starts without errors
+- [ ] Dashboard loads
+- [ ] Console clean (no errors)
+- [ ] Changed feature works
+
+**Comprehensive Test** (10-15 minutes):
+- [ ] All API endpoints respond
+- [ ] All dashboard tabs work
+- [ ] Settings persist
+- [ ] Equipment manager functional
+- [ ] Calculations verified
+- [ ] Mobile responsive
+
+**Pre-Deployment Test** (20-30 minutes):
+- [ ] Comprehensive test passed
+- [ ] Cross-browser tested
+- [ ] Production simulation tested
+- [ ] CORS verified
+- [ ] Performance acceptable
+- [ ] Documentation updated
+
+## Related Patterns
+
+- **Debugging**: When tests fail → `@rules/patterns/debugging.mdc`
+- **Deployment**: After tests pass → `@rules/patterns/deployment.mdc`

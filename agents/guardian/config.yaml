@@ -1,0 +1,32 @@
+name: guardian
+type: security_monitoring
+interval: 300s  # 5 minutes
+
+alerts:
+  email: admin@litexpo.com  # UPDATE THIS with your email address
+  sms: ""  # Optional: SMS number if configured
+
+thresholds:
+  failed_login_attempts: 5  # Block IP after this many failed attempts
+  request_rate_per_minute: 100  # Alert on requests exceeding this rate
+  suspicious_patterns:
+    - sql_injection
+    - xss
+    - path_traversal
+
+# Log paths (usually don't need to change)
+logs:
+  nginx_access: /var/log/nginx/energy-api-access.log
+  nginx_error: /var/log/nginx/error.log
+  block_log: /var/log/guardian-blocks.log
+
+# SSL certificate monitoring
+ssl:
+  domain: energy.ekopolimeras.shop
+  days_before_expiry_alert: 30
+
+# IP blocking
+blocking:
+  enabled: true  # Set to false to disable automatic IP blocking
+  firewall: ufw  # Options: ufw, iptables
+

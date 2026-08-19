@@ -1,0 +1,28 @@
+http:
+  routers:
+    energy-api-com:
+      rule: "Host(`energy.ekopolimeras.com`) || Host(`www.energy.ekopolimeras.com`)"
+      service: energy-api-backend
+      entryPoints:
+        - web
+        - websecure
+      tls:
+        certResolver: mytlschallenge
+      priority: 10
+    
+    energy-api-shop:
+      rule: "Host(`energy.ekopolimeras.shop`)"
+      service: energy-api-backend
+      entryPoints:
+        - web
+        - websecure
+      tls:
+        certResolver: mytlschallenge
+      priority: 5
+  
+  services:
+    energy-api-backend:
+      loadBalancer:
+        servers:
+          - url: "http://172.17.0.1:8001"
+

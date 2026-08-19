@@ -1,0 +1,352 @@
+---
+description: Protocol for maintaining documentation in sync with code changes
+---
+
+# Pattern: Documentation Maintenance
+
+## When to Use
+
+- Feature added or modified
+- API endpoint changed
+- Calculation formula updated
+- Architecture changed
+- Deployment procedure modified
+
+## Documentation Files
+
+### Core Documentation
+
+| File | Purpose | Update When |
+|------|---------|-------------|
+| `README.md` | Project overview, setup | Major changes, API changes |
+| `docs/architecture.md` | System design | Architecture changes |
+| `docs/rules_and_formulas.md` | **Source of truth** for formulas | Any calculation change |
+| `docs/project_goals.md` | 7 quantification metrics | New metrics added |
+| `docs/feature_roadmap.md` | Planned features, priorities | Feature implemented/planned |
+| `docs/deployment_ekopolimeras.md` | VPS deployment guide | Infrastructure  changes |
+| `docs/security.md` | Security strategies | Security changes |
+| `docs/agents.md` | Agent system | Agent behavior changes |
+
+## Update Protocol
+
+### Step 1: Identify Affected Docs
+
+**Questions to Ask**:
+- Did I add/modify a calculation? → Update `rules_and_formulas.md`
+- Did I add a feature? → Mark complete in `feature_roadmap.md`
+- Did I change API? → Update `README.md` API section
+- Did I modify security? → Update `security.md`
+- Did I change deployment? → Update `deployment_ekopolimeras.md`
+
+### Step 2: Update Documentation
+
+**Template for Formula Documentation** (`rules_and_formulas.md`):
+
+```markdown
+### [Calculation Name]
+
+**Formula**:
+```
+Result = Parameter1 × Parameter2 / Factor
+```
+
+**Parameters**:
+- Parameter1: Description (units)
+- Parameter2: Description (units)
+- Factor: Conversion factor (e.g., 1000 for kW to W)
+
+**Returns**: Result description (units)
+
+**Example**:
+- Parameter1 = 10
+- Parameter2 = 100
+- Factor = 1000
+- Result = 10 × 100 / 1000 = 1 kWh
+```
+
+**Template for Feature Documentation** (`feature_roadmap.md`):
+
+```markdown
+#### ✅ [Feature Name] (Completed: 2025-11-20)
+
+**Description**: Brief description of what the feature does
+
+**Implementation**:
+- Added new metric card to dashboard
+- Created `calculateWaterSavings` in RulesEngine
+- Updated API endpoint `/api/equipment`
+
+**Files Changed**:
+- `dashboard.html` (lines 95-105, 420-435)
+- `server.py` (lines 150-170)
+- `docs/rules_and_formulas.md` (added Water Savings calculation)
+
+**Testing**: Verified calculations match expected values
+```
+
+### Step 3: Verify Completeness
+
+**Checklist**:
+- [ ] All formulas documented with examples
+- [ ] API changes reflected in README
+- [ ] Feature marked complete in roadmap
+- [ ] Code references accurate (line numbers, file paths)
+- [ ] Examples provide actual values
+- [ ] Units clearly specified
+
+## Examples
+
+### Example 1: Document New Calculation
+
+**Code Change**:
+```javascript
+// Added to RulesEngine
+calculateWaterSavings: (equipmentType, qty, kWhReduction) => {
+    const rates = { 'Cooling': 2.5, 'HVAC': 1.8, 'default': 0 };
+    const rate = rates[equipmentType] || rates.default;
+    return qty * rate * kWhReduction;
+}
+```
+
+**Documentation Update** (`docs/rules_and_formulas.md`):
+
+````markdown
+### Water Savings Calculation
+
+**Formula**:
+```
+Water Savings (L/year) = Equipment Qty × Water Rate (L/kWh) × kWh Reduction
+```
+
+**Parameters**:
+- Equipment Qty: Number of equipment units
+- Water Rate: Water consumption per kWh (equipment-specific)
+  - Cooling: 2.5 L/kWh
+  - HVAC: 1.8 L/kWh
+  - Default: 0 L/kWh
+- kWh Reduction: Annual electricity savings (kWh/year)
+
+**Returns**: Water savings in liters per year
+
+**Example**:
+```javascript
+calculateWaterSavings('Cooling', 10, 5000)
+// = 10 × 2.5 × 5000 = 125,000 L/year
+```
+
+**Implementation**: `dashboard.html` line 285 (RulesEngine object)
+
+**Added**: 2025-11-20
+````
+
+### Example 2: Document API Change
+
+**Code Change**:
+```python
+# Added new endpoint
+def handle_get_reports(self):
+    """Get list of generated reports"""
+    # ...
+```
+
+**Documentation Update** (`README.md`):
+
+```markdown
+### API Endpoints
+
+#### GET `/api/reports`
+Returns list of all generated reports.
+
+**Response**:
+```json
+[
+  {
+    "id": "uuid",
+    "type": "summary",
+    "created_at": "2025-11-20T12:00:00Z",
+    "data": { ... }
+  }
+]
+```
+
+**Status Codes**:
+- `200`: Success
+- `500`: Server error
+
+**Example**:
+```bash
+curl http://localhost:8001/api/reports
+```
+```
+
+### Example 3: Document Feature Completion
+
+**Feature**: Added "Resource Savings" metric
+
+**Update** (`docs/feature_roadmap.md`):
+
+```markdown
+## Phase 1: Core Features (In Progress)
+
+### ✅ Resource Savings Metric (Completed: 2025-11-20)
+
+**Description**: Displays material reduction from equipment upgrades
+
+**Impact**: Medium - Helps users understand non-energy benefits
+
+**Implementation**:
+- Metric card in Optimization Metrics grid
+- `calculateResourceSavings()` in RulesEngine
+- Yellow border (`border-yellow-500`) for visual distinction
+
+**Files Modified**:
+- `dashboard.html`:
+  - Line 97-103: Metric card HTML
+  - Line 428-435: Calculation and DOM update
+  - Line 290: RulesEngine function
+
+**Testing**:
+- ✅ Displays correctly on desktop
+- ✅ Calculation verified manually
+- ✅ Updates when equipment changes
+
+**Documentation**:
+- ✅ Formula added to `rules_and_formulas.md`
+- ✅ Feature_roadmap.md updated
+```
+
+## Changelog Generation
+
+**Create**: `CHANGELOG.md` for version tracking
+
+```markdown
+# Changelog
+
+All notable changes to the Litexpo Energy Dashboard.
+
+## [1.2.0] - 2025-11-20
+
+### Added
+- Water Savings metric card
+- Resource Savings calculation
+- `/api/reports` endpoint
+
+### Changed
+- Updated ROI calculation to use NPV
+- Improved equipment table layout
+
+### Fixed
+- Settings persistence issue
+- Chart rendering on mobile devices
+
+## [1.1.0] - 2025-11-15
+...
+```
+
+## Inline Code Documentation
+
+**JSDoc for Complex Functions**:
+
+```javascript
+/**
+ * Calculate water consumption savings from equipment upgrades
+ * 
+ * @param {string} equipmentType - Type of equipment (Cooling, HVAC, etc.)
+ * @param {number} qty - Quantity of equipment units
+ * @param {number} kWhReduction - Annual electricity savings in kWh/year
+ * @returns {number} Water savings in liters per year
+ * 
+ * @example
+ * calculateWaterSavings('Cooling', 10, 5000)
+ * // Returns: 125000 (L/year)
+ * 
+ * @see docs/rules_and_formulas.md#water-savings-calculation
+ */
+calculateWaterSavings: (equipmentType, qty, kWhReduction) => {
+    const waterUsageRates = {
+        'Cooling': 2.5,  // L/kWh
+        'HVAC': 1.8,
+        'default': 0
+    };
+    
+    const rate = waterUsageRates[equipmentType] || waterUsageRates.default;
+    return qty * rate * kWhReduction;
+}
+```
+
+**Python Docstrings**:
+
+```python
+def handle_get_reports(self):
+    """
+    Get list of all generated reports.
+    
+    Returns JSON array of report objects, each containing:
+    - id (str): Unique identifier
+    - type (str): Report type (summary, detailed, etc.)
+    - created_at (str): ISO 8601 timestamp
+    - data (dict): Report metrics
+    
+    HTTP Status:
+        200: Success
+        500: Server error
+    
+    Example:
+        GET /api/reports
+        
+        Response:
+        [
+            {
+                "id": "123e4567-e89b-12d3-a456-426614174000",
+                "type": "summary",
+                "created_at": "2025-11-20T12:00:00Z",
+                "data": {...}
+            }
+        ]
+    """
+    # Implementation
+```
+
+## Common Mistakes
+
+**❌ Don't**:
+- Update code without updating docs
+- Use vague descriptions ("improved performance")
+- Provide incomplete examples (missing values/units)
+- Forget to document breaking changes
+- Leave TODO comments in production code
+
+**✅ Do**:
+- Update docs in same commit as code
+- Be specific ("reduced API response time from 500ms to 200ms")
+- Provide complete, working examples
+- Clearly mark breaking changes
+- Convert TODOs to GitHub issues
+
+## Documentation Review Checklist
+
+Before committing:
+
+- [ ] All new functions have JSDoc/docstrings
+- [ ] Formulas documented in `rules_and_formulas.md`
+- [ ] API changes in `README.md`
+- [ ] Feature status updated in `feature_roadmap.md`
+- [ ] Examples include actual values and units
+- [ ] File paths and line numbers accurate
+- [ ] Changelog updated
+- [ ] No broken links in documentation
+
+## Automation (Future)
+
+**Librarian Agent** will eventually:
+- Auto-generate API documentation from docstrings
+- Update feature roadmap on code changes
+- Detect undocumented formulas
+- Create changelog entries from commits
+- Validate documentation completeness
+
+## Related Patterns
+
+- **Rules Engine**: Formula documentation → `@rules/patterns/rules-engine.mdc`
+- **API Endpoint**: API documentation → `@rules/patterns/api-endpoint.mdc`
+- **Deployment**: Infrastructure docs → `@rules/patterns/deployment.mdc`

@@ -1,0 +1,449 @@
+---
+description: GitHub workflow protocol for commits, branches, and pull requests
+---
+
+# Protocol: GitHub Workflow
+
+## Branch Strategy
+
+### Main Branches
+
+**`main`**: Production-ready code
+- All code in `main` should be deployable
+- Protected branch (future: require PR reviews)
+- Auto-deployed to production (future: via Deployer agent)
+
+**`develop`** (Future): Integration branch
+- For multi-feature coordination
+- Not currently used (single-developer project)
+
+### Feature Branches
+
+**Naming Convention**:
+```
+feature/brief-description
+fix/bug-description
+hotfix/critical-issue
+docs/documentation-update
+refactor/code-improvement
+```
+
+**Examples**:
+```
+feature/water-savings-metric
+fix/settings-persistence
+hotfix/calculation-error
+docs/update-formulas
+refactor/rules-engine-optimization
+```
+
+**Workflow**:
+```bash
+# Create feature branch
+git checkout -b feature/water-savings-metric
+
+# Make changes, commit frequently
+git add dashboard.html
+git commit -m "feat: add water savings calculation"
+
+# Push to GitHub
+git push origin feature/water-savings-metric
+
+# Merge to main when done
+git checkout main
+git merge feature/water-savings-metric
+git push origin main
+
+# Delete feature branch (optional)
+git branch -d feature/water-savings-metric
+```
+
+## Commit Message Format
+
+### Standard Format
+
+```
+<type>(<scope>): <subject>
+
+<body>
+
+<footer>
+```
+
+### Types
+
+| Type | Use When | Example |
+|------|----------|---------|
+| `feat` | New feature | `feat(dashboard): add water savings metric` |
+| `fix` | Bug fix | `fix(api): resolve CORS error` |
+| `docs` | Documentation only | `docs: update rules_and_formulas.md` |
+| `style` | Code style (formatting) | `style: fix indentation in server.py` |
+| `refactor` | Code restructure | `refactor(rules-engine): simplify calculations` |
+| `perf` | Performance improvement | `perf(api): reduce response time` |
+| `test` | Add/update tests | `test: add validation tests` |
+| `chore` | Maintenance | `chore: update dependencies` |
+| `security` | Security fix | `security: update CORS policy` |
+
+### Scope (Optional)
+
+Indicates which part of codebase:
+- `dashboard` - Frontend UI changes
+- `api` - Backend API changes
+- `rules-engine` - Calculation logic
+- `docs` - Documentation
+- `deployment` - Infrastructure
+
+### Subject
+
+- Use imperative mood ("add" not "added")
+- No period at end
+- Limit to 50  characters
+- Lowercase after type
+
+### Body (Optional)
+
+- Explain what and why (not how)
+- Wrap at 72 characters
+- Separate from subject with blank line
+
+### Footer (Optional)
+
+- Reference issues: `Closes #42`
+- Breaking changes: `BREAKING CHANGE: API endpoint renamed`
+
+## Commit Message Examples
+
+### Good Examples
+
+```
+feat(dashboard): add resource savings metric
+
+Displays material reduction from equipment upgrades.
+Uses 15% reduction factor for LED replacements.
+
+Closes #45
+```
+
+```
+fix(api): prevent division by zero in ROI calculation
+
+ROI was returning Infinity when annual savings was 0.
+Now returns a sensible error message instead.
+
+Fixes #52
+```
+
+```
+docs: update water savings formula in rules_and_formulas.md
+
+Added detailed calculation with example values.
+Documented equipment-specific water usage rates.
+```
+
+```
+refactor(rules-engine): extract validation logic
+
+Moved input validation to separate functions for reusability.
+No behavior changes, code organization only.
+```
+
+### Bad Examples
+
+```
+❌ "updated the file"
+   - Too vague, no context
+
+❌ "feat: lots of changes"
+   - Not descriptive
+
+❌ "Fixed bug"
+   - Which bug? Where? How?
+
+❌ "WIP (work in progress)"
+   - Don't commit unfinished work to main
+```
+
+## Pull Request Template
+
+**For multi-developer workflow** (future):
+
+````markdown
+## Description
+Brief description of what this PR does.
+
+## Type of Change
+- [ ] Bug fix (non-breaking)
+- [ ] New feature (non-breaking)
+- [ ] Breaking change
+- [ ] Documentation update
+- [ ] Performance improvement
+
+## Changes Made
+- Added water savings metric card
+- Created `calculateWaterSavings` in RulesEngine
+- Updated documentation
+
+## Testing
+- [ ] Tested locally (http://localhost:8001)
+- [ ] All calculations verified against formulas
+- [ ] No console errors
+- [ ] Mobile responsive tested
+- [ ] No breaking changes
+
+## Screenshots
+(If UI changes)
+
+## Documentation
+- [ ] Updated `docs/rules_and_formulas.md`
+- [ ] Updated `docs/feature_roadmap.md`
+- [ ] Inline code comments added
+
+## Reviewer Notes
+Anything specific for reviewer to check.
+````
+
+## Git Workflow Commands
+
+### Daily Workflow
+
+```bash
+# Start work day
+git pull origin main  # Get latest changes
+
+# Create feature branch
+git checkout -b feature/my-feature
+
+# Work and commit frequently
+git add .
+git commit -m "feat: add feature part 1"
+
+# More work
+git add dashboard.html
+git commit -m "feat: add feature part 2"
+
+# Push to remote
+git push origin feature/my-feature
+
+# When complete, merge to main
+git checkout main
+git merge feature/my-feature
+git push origin main
+```
+
+### Useful Commands
+
+```bash
+# View commit history
+git log --oneline -10
+
+# View changes before committing
+git diff
+
+# View staged changes
+git diff --cached
+
+# Undo last commit (keep changes)
+git reset --soft HEAD~1
+
+# Amend last commit message
+git commit --amend -m "New message"
+
+# Show file history
+git log --follow dashboard.html
+
+# Find when bug was introduced
+git bisect start
+git bisect bad   # Current is bad
+git bisect good <commit>  # Was good here
+
+# Stash uncommitted changes
+git stash
+git stash pop  # Restore later
+```
+
+## Commit Frequency
+
+**How Often to Commit**:
+- After completing a logical unit of work
+- Before switching tasks
+- At end of work day
+- When test pass
+
+**Too Frequent**: Every line change  
+**Too Infrequent**: One commit per feature  
+**Just Right**: Each meaningful change
+
+##  Reviewing Commits Before Push
+
+```bash
+# Review what you're about to push
+git log origin/main..HEAD
+
+# Review all changes
+git diff origin/main..HEAD
+
+# If looks good
+git push origin main
+```
+
+## Handling Mistakes
+
+### Committed Wrong File
+
+```bash
+# Remove file from commit, keep changes
+git reset HEAD~1 file.txt
+git commit --amend
+```
+
+### Wrong Commit Message
+
+```bash
+# Edit last commit message
+git commit --amend -m "Correct message"
+
+# If already pushed
+git push --force  # Use with caution
+```
+
+### Need to Undo Commit
+
+```bash
+# Undo last commit, keep changes
+git reset --soft HEAD~1
+
+# Undo last commit, discard changes
+git reset --hard HEAD~1  # DANGEROUS
+
+# Undo specific file
+git checkout HEAD~1 -- filename
+```
+
+## .gitignore Rules
+
+**Current** (`.gitignore`):
+```gitignore
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Backups
+*.bak
+*.backup
+*~
+
+# Sensitive (if added in future)
+.env
+secrets.json
+*.key
+```
+
+## Collaboration Guidelines (Future)
+
+**When working with team**:
+
+1. **Pull before starting work**
+   ```bash
+   git pull origin main
+   ```
+
+2. **Create feature branch**
+   ```bash
+   git checkout -b feature/your-feature
+   ```
+
+3. **Push frequently**
+   ```bash
+   git push origin feature/your-feature
+   ```
+
+4. **Create PR when done**
+   - Add description
+   - Request  review
+   - Link to issue
+
+5. **Address review feedback**
+   - Make changes
+   - Push to same branch
+   - PR updates automatically
+
+6. **Merge after approval**
+   - Squash commits (optional)
+   - Delete feature branch
+
+## GitHub Issues
+
+### Creating Issues
+
+**Good Issue**:
+```markdown
+**Title**: Settings don't persist after page reload
+
+**Description**:
+When I change the energy price in Settings and reload the page,
+the old value reappears.
+
+**Expected**: Settings should persist across page reloads
+**Actual**: Settings revert to default
+
+**Steps to Reproduce**:
+1. Open Settings modal
+2. Change energy price to 0.20
+3. Click Save
+4. Reload page
+5. Open Settings → Energy price shows 0.15 (default)
+
+**Environment**:
+- Browser: Chrome 119
+- URL: http://localhost:8001
+- Version: main branch (commit abc123)
+
+**Possible Cause**:
+API POST request may be failing silently.
+```
+
+### Issue Labels
+
+- `bug` - Something isn't working
+- `enhancement` - New feature request
+- `documentation` - Documentation improvements
+- `good first issue` - Easy for beginners
+- `help wanted` - Need assistance
+- `priority: critical` - Needs immediate attention
+- `priority: high` - Important
+- `priority: low` - Nice to have
+
+## Related Patterns
+
+- **Documentation**: Update docs with commits → `@rules/patterns/documentation.mdc`
+- **Deployment**: Push triggers deployment → `@rules/patterns/deployment.mdc`
+
+## Checklist
+
+Before pushing to main:
+
+- [ ] Code tested locally
+- [ ] Commit message follows format
+- [ ] Referenced issue if exists
+- [ ] Documentation updated
+- [ ] No sensitive data committed
+- [ ] No debug/console.log statements
+- [ ] Code formatted consistently

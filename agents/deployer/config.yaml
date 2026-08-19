@@ -1,0 +1,37 @@
+name: deployer
+type: ci_cd
+
+repository:
+  url: https://github.com/Kausiukas/energy.git
+  branch: main
+
+deploy:
+  directory: /var/www/energy-dashboard
+  backup_directory: /var/www/energy-dashboard/backups
+
+service:
+  name: energy-dashboard
+  restart_timeout: 3  # seconds to wait after restart
+
+api:
+  url: https://energy.ekopolimeras.shop/api/equipment
+  health_check_timeout: 10  # seconds
+
+# Deployment options
+options:
+  test_before_deploy: true  # Run tests before deploying
+  rollback_on_failure: true  # Automatically rollback on failure
+  create_backup: true  # Create backup before deploying
+
+# Notifications
+alerts:
+  email: admin@litexpo.com  # UPDATE THIS with your email address
+  on_success: true
+  on_failure: true
+  on_rollback: true
+
+# Git configuration
+git:
+  remote: origin
+  fetch_before_pull: true
+
